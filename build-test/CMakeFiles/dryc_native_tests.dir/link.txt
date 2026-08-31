@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/dryc_native_tests.dir/link.d CMakeFiles/dryc_native_tests.dir/tests/native_tests.cpp.o -o dryc_native_tests  libdryc_core.a /usr/lib/libclang-cpp.so.22.1 /usr/lib/libLLVM.so.22.1

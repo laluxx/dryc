@@ -1,0 +1,146 @@
+#+title: dryc Cycle 08
+#+subtitle: Make refactoring a supervised mission
+
+* Thesis
+
+Cycle 08 converts a bounded refactoring suggestion into an enforceable repository-state contract.
+
+An LLM should not receive “clean up finding 42” and then be trusted to decide what it was allowed to touch, whether its own new abstraction is acceptable, or whether it may redefine the baseline.  =dryc= now snapshots that authority before editing and judges the resulting repository state deterministically.
+
+* Mission lifecycle
+
+#+begin_example
+finding -> mission start -> edit -> mission status -> mission gate
+                                                   |          |
+                                                   |          +-> GREEN -> STOP -> supervisor accept
+                                                   +------------> HOLD  -> fix/revert/ask supervisor
+#+end_example
+
+A mission stores:
+
+- target fingerprint/correspondence key/kind/semantic roles;
+- target occurrence count and estimated reduction potential;
+- exact allowed files;
+- starting run/source/analysis identity;
+- accepted baseline run and ledger generation;
+- starting verified finding keys;
+- protected dryc authority files;
+- complete bounded repository manifest.
+
+The current scope rule is intentionally strict: only files already containing the target may change.  A refactor needing a third shared-helper file is not silently authorized; the agent stops and requests a different supervisor-approved mission.
+
+* Mission gate
+
+A mission turns green only when all applicable checks agree:
+
+- analysis identity remains compatible;
+- accepted baseline authority remains unchanged;
+- no out-of-scope files changed;
+- protected dryc baseline/configuration state is unchanged;
+- no new verified duplicate finding appears;
+- total source LOC does not grow;
+- verified clone surface does not grow;
+- target is absent or reduced;
+- configured deterministic build/tests pass.
+
+A green gate writes a one-time marker containing the gate evidence id and fingerprint of the complete current project manifest.  =mission accept= recomputes that manifest.  Any edit after green makes the approval stale and requires a fresh gate.
+
+A green gate does not close its own mission.  Supervisor acceptance is a separate authority operation.
+
+* Agent protocol
+
+Agent brief schema is now =dryc.agent-brief.v4=.
+
+The required sequence is:
+
+#+begin_src sh
+dryc brief ID . --json
+dryc mission start ID .
+# inspect + edit authorized surface only
+dryc mission status .
+dryc mission gate .
+# STOP when green
+#+end_src
+
+The agent is explicitly forbidden from running =dryc baseline= or =dryc mission accept=.
+
+* Semantic TU shards
+
+Native semantic analysis can persist translation-unit facts under:
+
+#+begin_example
+.dryc/cache/semantic-v1/<identity>.sem
+#+end_example
+
+Shard identity includes:
+
+- source content fingerprint;
+- compile command for the exact TU;
+- Clang toolchain identity;
+- dryc semantic schema;
+- tracked-header universe identity.
+
+The header-universe term is a deliberate correctness safeguard.  A header can change types/macros/CFG/AST without changing a main C file.  Until Cycle 09 persists precise include dependencies, any tracked header change invalidates semantic shards conservatively.
+
+Native-only regression tests require:
+
+- cold run: 2 semantic misses/writes/reparses;
+- identical run: 2 hits/reuses;
+- one =.c= change: 1 hit + 1 miss;
+- tracked header change: 0 hits + 2 misses.
+
+Cache remains disposable acceleration state and is excluded from semantic truth/authority.
+
+* First path-sensitive precondition facts
+
+Cycle 08 adds native =ParameterFlowFact= records for pointer parameters:
+
+- =whole_pointee_overwritten_on_all_paths=;
+- =read_before_whole_pointee_overwrite=;
+- =escape_observed=.
+
+The implementation performs a conservative fixed-point analysis over Clang CFG blocks.  Definitely-written is a must fact joined by predecessor AND; read-before-overwrite and escape are may facts joined by OR.
+
+Whole-pointee overwrite is claimed only for direct =*p = ...= style writes.  Member/array writes are recognized as pointee activity but do not falsely count as overwriting the entire object.  Compound assignments are reads and writes.  Direct pointer passing/return/assignment is treated as observed escape.  Any unclassified direct use makes =model_complete=false= and is conservatively treated as a possible read/escape.
+
+A negative escape/read claim is only meaningful when =model_complete=true=.  These facts establish only the modeled preconditions.  They are not whole-program equivalence proofs.
+
+* Schemas
+
+- =dryc.agent-brief.v4=
+- =dryc.finding-evidence.v3=
+- =dryc.project-memory.v2=
+- =dryc.mission.v1=
+- =dryc.mission-gate.v1=
+- analysis identity schema =dryc-analysis-schema-v8=
+
+Run/scan envelopes remain compatible with the current v4 state format.
+
+* Failures prevented during the cycle
+
+1. A green gate could have become stale if an agent edited after verification; acceptance is now manifest-bound and stale green is regression-tested.
+2. A TU cache key based only on the =.c= content would have reused stale semantics after a header change; tracked-header identity was added before release.
+3. Project-memory fields changed while the schema string still said v1; it is now v2.
+4. Agent brief initially told agents to run the mission gate but did not explicitly make =mission start= the first edit step; v4 now does.
+5. A successful gate's JSON still carried a pre-gate “run the gate” next action; green now says stop and return control to the supervisor.
+
+* Verification on the packaging host
+
+The fallback release matrix passes with warnings-as-errors under GCC and clang++, plus ASan+UBSan.
+
+The full Monads =wisp.c + reader.c= corpus remains a stress gate:
+
+- 24,388 LOC;
+- 1,815 canonical findings;
+- 2,590 verified clone-surface LOC;
+- 17,718 advisory candidate-removal LOC;
+- roughly 0.64 seconds and 29–31 MB RSS in fallback Release on this host;
+- ASan+UBSan full-corpus scan passes.
+
+The packaging host does not have the LLVM/Clang development CMake SDK, so native semantic tests cannot be executed here.  This is an explicit release limitation, not silently replaced by fallback coverage.
+
+The user's machine has already configured and linked native LibTooling successfully.  Cycle 08 therefore requires that machine (or native CI) to execute =dryc_native_tests=, including semantic-cache invalidation and path-flow facts.
+
+* Next
+
+Cycle 09 should replace broad header invalidation with a persistent dependency-aware semantic graph and begin a genuinely interactive inspector over symbols/calls/includes/findings/evidence.  Scope widening, when needed, should be a supervisor-authorized mission transition rather than an agent escape hatch.

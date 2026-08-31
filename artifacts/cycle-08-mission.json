@@ -1,0 +1,12 @@
+{
+  "schema":"dryc.mission.v1",
+  "mission_id":"20260817T233147-907050Z",
+  "created_utc":"2026-08-17T23:31:47Z",
+  "root":"/tmp/dryc-cycle08-final-mission",
+  "target":{"id":1,"fingerprint":"fbfdd24188434af4","correspondence_key":"670a321e11171b39","kind":"token-indexed","concept":"indexed normalized token region","occurrences":2,"removable_lines":6},
+  "baseline":{"run_id":"20260817T233147-905615Z","generation":1},
+  "starting":{"run_id":"20260817T233147-907056Z","lines":12,"duplicate_surface_lines":0,"candidate_removable_lines":6},
+  "allowed_files":["left.c","right.c"],
+  "manifest_files":2,
+  "verified_findings":0
+}

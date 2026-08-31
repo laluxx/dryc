@@ -1,0 +1,255 @@
+#+title: dryc Cycle 07
+#+subtitle: Turn scans into project memory
+
+* Intent
+
+Cycle 07 begins after the first real user-side native-Clang execution of =dryc=.
+That run proved two things immediately:
+
+1. the user's machine has an actual LLVM/Clang development installation and can build the LibTooling path;
+2. the first native-enabled CTest run exposed a real state-loading bug that older local toolchains had not trapped.
+
+The cycle therefore treats persistence and native execution as correctness features, not convenience features.  A tool that supervises long-lived refactoring work must remember a project without allowing cache state to become analysis truth, and its native semantic backend must execute in tests rather than merely compile into the binary.
+
+* User-native failures that opened the cycle
+
+** C was not enabled in the top-level CMake project
+
+Cycle 06 declared only =LANGUAGES CXX=.  LLVM's CMake package transitively runs a small C probe through =FindLibEdit.cmake=, so the user's native LLVM installation failed during configuration even though =dryc= itself is C++.
+
+Cycle 07 permanently changes the declaration to:
+
+#+begin_src cmake
+project(dryc VERSION 0.7.0 LANGUAGES C CXX)
+#+end_src
+
+The user's GCC 16.1.1 / LLVM development environment then configured successfully and reported the native Clang backend enabled.
+
+** Disengaged optional evaluation
+
+The native-enabled test run then aborted inside libstdc++ =std::optional= assertions.
+
+The bug was in =state.cpp=:
+
+#+begin_src cpp
+surface.value_or(*legacy)
+#+end_src
+
+=value_or= takes a value argument, so =*legacy= is evaluated before the call even if =surface= already contains a value.  When =legacy= was disengaged, GCC 16's library assertions exposed the invalid dereference.
+
+Cycle 07 replaces this with explicit conditional selection:
+
+#+begin_src cpp
+surface ? *surface : *legacy
+#+end_src
+
+and does the same for candidate-removable state.  The state round-trip test now exercises the modern fields without requiring a legacy alias to exist.
+
+This failure is preserved because it is exactly the kind of toolchain-sensitive bug a multi-compiler verification matrix is supposed to reveal.
+
+* Shipped
+
+** Content-addressed token shards
+
+Normalized tokenization can now be reused across scans through:
+
+#+begin_example
+.dryc/cache/tokens-v1/<content-fingerprint>.tok
+#+end_example
+
+Properties:
+
+- shard identity is the source-content fingerprint;
+- cache identity is independent of UI/ranking limits;
+- each shard has a format magic, token count, deterministic record checksum, and sanity bounds;
+- truncated, corrupt, or stale shards are rejected and rebuilt;
+- writes use a temporary file followed by rename;
+- cache hit/miss/write counts are observable in terminal and JSON output;
+- =--no-cache= disables the acceleration layer without changing finding semantics.
+
+The cache is deliberately disposable local acceleration state.  It is not evidence and it is not portable project history.
+
+** Durable finding journals
+
+Each canonical correspondence identity can now accumulate an append-only local history:
+
+#+begin_example
+.dryc/findings-v1/<correspondence-key>.log
+#+end_example
+
+Entries record:
+
+- run identity and time;
+- lifecycle state (=new=, =unchanged=, =updated=, =absent=);
+- current finding fingerprint/kind/confidence;
+- occurrence count;
+- estimated removable lines.
+
+This is deliberately distinct from the token cache.  Deleting cache costs time; deleting finding journals removes historical reasoning context.
+
+** =dryc trace=
+
+New command:
+
+#+begin_src sh
+dryc trace <id> [path]
+dryc trace <id> [path] --json
+#+end_src
+
+It resolves the current canonical finding and renders/returns its recent journal history.  Inspection commands do not mutate history; observations are journaled only when a run itself is recorded.
+
+This lets a human or agent ask not only /what is this finding?/ but /how has this responsibility changed across runs?/
+
+** =dryc status=
+
+New command:
+
+#+begin_src sh
+dryc status [path]
+dryc status [path] --json
+#+end_src
+
+It reports project memory without rescanning:
+
+- token shard count and bytes;
+- finding journal count;
+- persisted run count;
+- evidence-file count;
+- latest run identity;
+- accepted baseline run/generation.
+
+The terminal explicitly distinguishes reusable acceleration state from durable project history.
+
+** Finding evidence schema v2
+
+=dryc finding-evidence= is upgraded to =dryc.finding-evidence.v2=.
+
+In addition to the Cycle-06 source/macro/evidence bundle it now carries recent finding-history events.  Native semantic findings also expose relevant direct call-graph context when the backend supplies it.
+
+** Explicit call graph edges
+
+The native semantic index now retains direct call edges rather than only hashing a call pattern into each function fingerprint.
+
+Each edge records:
+
+- caller symbol identity and name;
+- callee symbol identity and name.
+
+This is the first explicit project relationship graph.  It gives future persistent semantic shards, duplicated-knowledge reasoning, and agent evidence a concrete graph to build on instead of forcing those layers to reverse a hash.
+
+** Native-only semantic CTest
+
+When =DRYC_CLANG_ENABLED= is true, CMake now builds and runs =dryc_native_tests=.
+
+The test creates real C translation units and a JSON compilation database, then executes the native semantic pipeline and requires:
+
+- native backend availability;
+- multiple translation units/functions;
+- typed AST and CFG fingerprints;
+- TokenBuffer spelled/expanded provenance;
+- macro-expansion observations;
+- direct call-graph edges;
+- Clang Type-II or typed-AST clone evidence.
+
+This is a deliberate upgrade from =doctor= saying “compiled in”.  A native backend now has an executable release contract on machines that provide the LLVM development SDK.
+
+** Run-time memory observability
+
+Scan JSON and terminal output expose token-cache hits/misses/writes.  The full scan report also exposes native call-edge counts/edges when present.
+
+This matters for agents: reused acceleration work is visible, but never hidden inside the semantic identity or regression metrics.
+
+* Research decisions
+
+** Shard persistence, not a monolithic database first
+
+clangd's background indexing model persists project index shards and provides explicit storage interfaces for loading/storing them.  Its disk-backed implementation stores shards under a project-root cache location.
+
+Design consequence for =dryc=:
+
+- begin with content-addressed/shardable persistence;
+- make stale/corrupt acceleration shards discardable;
+- do not make a database engine part of semantic correctness prematurely;
+- move to persistent semantic/TU shards only after compile-command/toolchain identity is part of each shard key.
+
+References:
+- https://clang.llvm.org/extra/doxygen/classclang_1_1clangd_1_1BackgroundIndexStorage.html
+- https://clang.llvm.org/extra/doxygen/BackgroundIndexStorage_8cpp_source.html
+
+** Token truth remains dual
+
+Clang =syntax::TokenBuffer= explicitly models spelled source tokens and post-preprocessor expanded tokens plus mappings between them.
+
+Persistent semantic cache design must therefore preserve both views; caching only one would throw away rewrite-safety or compiler-truth evidence.
+
+Reference:
+- https://clang.llvm.org/doxygen/classclang_1_1syntax_1_1TokenBuffer.html
+
+** Dataflow remains the path to stronger refactoring preconditions
+
+Clang's dataflow documentation explicitly frames flow-sensitive analysis as a way to prove facts across CFG paths for refactoring/bug-finding problems, including overwrite-before-read and pointer-escape conditions.
+
+Cycle 07 deliberately does not fake those facts from syntax counters.  The first stronger read/write/escape claims should arrive as bounded path-sensitive analyses, not renamed heuristics.
+
+Reference:
+- https://clang.llvm.org/docs/DataFlowAnalysisIntro.html
+
+* Verification completed on the Cycle-07 build host
+
+The local build host does not contain LLVM/Clang development CMake packages, so native semantic execution remains delegated to the new conditional native CTest on SDK-capable hosts.  The rest of the release matrix is executed locally before packaging:
+
+- GCC Release with strict warnings-as-errors;
+- clang++ Release with the same warning contract;
+- Clang Debug with AddressSanitizer + UndefinedBehaviorSanitizer;
+- unit tests;
+- benchmark smoke suite;
+- persistent-cache hit/miss behavior;
+- finding journal/history behavior;
+- project-memory status behavior;
+- JSON parse checks for scan/status/trace/evidence;
+- Monads =wisp.c= + =reader.c= stress scans, including a second cached run;
+- staged-tree fresh build;
+- zero Markdown documentation files.
+
+The user's machine is now the first known native-Clang runtime environment for the project.  Its Cycle-06 failure is why =dryc_native_tests= exists in Cycle 07.
+
+* Monads stress corpus
+
+Cycle-07 lexical fallback run over the supplied =wisp.c= + =reader.c= corpus:
+
+- 24,388 source LOC;
+- 1,815 canonical findings;
+- 2,590 verified clone-surface LOC;
+- 17,718 advisory candidate-removal LOC;
+- first scan: 0 token-shard hits, 2 misses, 2 writes;
+- second scan: 2 token-shard hits, 0 misses, 0 writes;
+- approximately 1.9 seconds first scan / 1.8 seconds second scan on the Cycle-07 host;
+- peak RSS roughly 31 MB first scan / 29 MB second scan.
+
+The modest wall-clock improvement is expected: tokenization is now reusable, but candidate retrieval/fusion still dominates this two-large-file corpus.  The architectural win is that unchanged-file work has a reusable boundary for future incremental stages.
+
+* Deliberately unfinished
+
+- semantic/TokenBuffer facts are not yet persisted as per-TU shards;
+- compile-command and dependency invalidation is not yet an incremental scheduler;
+- call graph edges are current-scan facts, not yet a durable graph database;
+- no path-sensitive alias/escape/read-write facts yet;
+- finding journals are append-only local files rather than an indexed large-repository store;
+- no mission transaction pins the exact allowed file set before/after an agent edit yet;
+- native-Clang runtime still cannot execute on the Cycle-07 packaging host itself;
+- terminal UX still has not reached the intended spatial/live visual ceiling;
+- no automatic rewriting.
+
+* Next cycle
+
+Cycle 08 should turn persistent memory into *mission-aware supervision* while deepening semantic incrementality:
+
+- per-TU semantic shard keys = source + compile-command + toolchain + analysis schema;
+- dependency-aware invalidation and reanalysis of only affected translation units;
+- durable symbol/call graph storage;
+- first path-sensitive read/write/escape preconditions using Clang dataflow/CFG infrastructure;
+- mission manifest that pins target finding, allowed files, baseline/tree/analysis identity, and starting evidence;
+- gate detects out-of-scope edits and mission drift, not only LOC/clone pressure;
+- per-finding historical visualization and call/dependency context in inspector;
+- execute the native-only test on the user's LLVM SDK machine and record any API/toolchain defects it exposes;
+- still no unsupervised automatic rewriting until those contracts are proven stable.

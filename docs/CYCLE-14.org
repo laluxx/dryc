@@ -1,0 +1,352 @@
+#+title: dryc Cycle 14 — Make retrieval and project memory transactional
+#+author: dryc project
+#+startup: overview
+
+* Goal
+
+Cycle 13 proved that the final canonical finding graph can be maintained
+transactionally.  Cycle 14 moves the incremental boundary outward into token
+retrieval and persisted project intelligence.
+
+The release goal is not merely a faster hot scan.  The optimized retrieval path must
+preserve the exact Cycle-13 detector semantics, expose what was retained/rebuilt, and
+remain challengeable by the independent full-fusion oracle.
+
+#+begin_example
+  source edit
+      │
+      ▼
+  token / anchor shards
+      │
+      ▼
+  differential retrieval transaction
+      │
+      ▼
+  raw detector contributions
+      │
+      ▼
+  Cycle-13 canonical support transaction
+      │
+      ▼
+  immutable project-graph generation
+      │
+      ▼
+  atomic current pointer + transaction evidence
+#+end_example
+
+* Anchor shards
+
+Cycle 14 adds content-addressed anchor shards under:
+
+#+begin_example
+  .dryc/cache/anchors-v1/*.anc
+#+end_example
+
+Each shard stores the normalized token gram count and the selected winnowing anchors.
+The binary format uses the =DRYCAN01= magic and a checksum.  Corrupt or incompatible
+shards are disposable acceleration state and are rebuilt rather than trusted.
+
+Token shards remain under =tokens-v1=.  The anchor layer is separate because token
+normalization and anchor selection have different invalidation boundaries.
+
+* Retrieval generation
+
+The complete uncapped token retrieval generation is persisted at:
+
+#+begin_example
+  .dryc/cache/retrieval-v1/current.idx
+#+end_example
+
+The snapshot records:
+
+- retrieval settings identity;
+- the source manifest;
+- the complete uncapped token candidate generation;
+- candidate counts;
+- a checksum.
+
+It is installed with temporary-file + rename semantics.  This is a cache, never
+accepted evidence.
+
+Persisting the *uncapped* generation is intentional.  The existing ranking/candidate
+cap is applied after retrieval exactly as in Cycle 13.  An early Cycle-14 experiment
+removed duplicate raw candidates before the cap; that changed the Monads canonical
+finding graph from 1,812 to 1,913 findings.  The optimization was rejected.  A
+retrieval cache must preserve detector semantics, not merely produce plausible clones.
+
+* Differential pair invalidation
+
+For an ordinary file modification:
+
+1. unchanged file anchor shards are retained;
+2. old/new anchors for the dirty file are compared;
+3. candidate pairs touching the dirty file are reconsidered;
+4. pairs between untouched files remain reusable unless the edit changes the global
+   high-frequency suppression status of an anchor group.
+
+The fourth rule matters.  The first implementation invalidated every untouched pair
+that merely shared an anchor fingerprint with the dirty file.  On an eight-file
+fixture that needlessly rebuilt almost the complete retrieval graph.
+
+The real global dependency is narrower: an edit can change an untouched pair only when
+it moves a shared anchor group across =token_max_frequency= suppression.  Cycle 14
+therefore widens invalidation only for such transitions.
+
+* File-set changes are conservative
+
+Adding or removing a source file currently forces a full token retrieval regeneration.
+This is not because a partial algorithm is impossible.  It is because the existing
+Cycle-13 token candidate fingerprint intentionally includes file indexes as part of its
+deterministic batch ordering.  A file-set change can renumber otherwise unchanged
+candidates.
+
+An attempted partial reuse after add/remove produced an oracle divergence.  Cycle 14
+therefore fails conservative:
+
+#+begin_example
+  modify existing file     differential retrieval
+  add/remove source file   full retrieval regeneration
+#+end_example
+
+A later cycle may replace file-index ordering with a genuinely path-stable ordering,
+but only if the independent batch reference proves the semantic transition safe.
+
+* Retrieval evidence
+
+Scan and oracle machine output now expose:
+
+#+begin_example
+  token_index
+    anchor_cache_hits
+    anchor_cache_misses
+    anchor_cache_writes
+
+    retrieval
+      files_reused
+      files_rebuilt
+      files_removed
+      pairs_reconsidered
+      candidates_reused
+      candidates_rebuilt
+      candidates_total
+      snapshot_loaded
+      snapshot_written
+      transaction_fingerprint
+#+end_example
+
+Machine schemas advance to:
+
+#+begin_example
+  dryc.scan.v10
+  dryc.incremental-oracle-run.v3
+#+end_example
+
+The retrieval transaction fingerprint identifies one acceleration generation.  It is
+not a proof of C semantic equivalence.
+
+* Project graph generations
+
+Cycle 10 introduced one persisted =graph-v1.idx=.  Cycle 14 replaces overwrite-in-place
+project memory with immutable graph generations:
+
+#+begin_example
+  .dryc/graph-v2/<generation>.idx
+  .dryc/graph-v2/current
+#+end_example
+
+A graph generation contains source identities, functions, calls, dependency edges,
+findings, semantic roles, analysis identity, and backend identity.  The generation body
+is checksummed.
+
+Commit order is:
+
+#+begin_example
+  write immutable generation
+      │
+      ▼
+  flush/close
+      │
+      ▼
+  atomically replace graph-v2/current
+#+end_example
+
+The previous generation remains available for audit/recovery.  The legacy graph-v1
+reader remains as a compatibility fallback; new writes use v2.
+
+Machine graph schema:
+
+#+begin_example
+  dryc.project-graph.v2
+#+end_example
+
+* Project transaction evidence
+
+Every recorded graph commit also emits an immutable transaction artifact:
+
+#+begin_example
+  .dryc/transactions-v1/<transaction-id>.json
+#+end_example
+
+Schema:
+
+#+begin_example
+  dryc.project-transaction.v1
+#+end_example
+
+It ties together:
+
+- previous/current source-tree identity;
+- analysis identity;
+- committed graph generation;
+- retained/modified/added/removed source counts;
+- retrieval transaction identity and reuse/rebuild counts;
+- canonical transaction identity and finding reuse/rebuild counts;
+- support invalidations;
+- graph counts for functions/calls/dependencies/findings.
+
+This is historical reasoning memory, not disposable acceleration cache.
+
+* Project memory
+
+=dryc status --format json= advances to:
+
+#+begin_example
+  dryc.project-memory.v3
+#+end_example
+
+It now reports token shards, anchor shards, retrieval-generation availability/bytes,
+window shards, semantic shards, graph generations, project transactions, missions,
+finding journals, evidence, runs, and accepted baseline authority.
+
+The boundary remains explicit:
+
+#+begin_example
+  .dryc/cache/...          disposable acceleration
+  .dryc/graph-v2/...       reconstructible project intelligence
+  .dryc/transactions-v1/   historical transaction evidence
+  .dryc/evidence/...       verification evidence
+  .dryc/baseline...        supervisor authority
+#+end_example
+
+* Eight-file differential fixture
+
+A synthetic eight-file corpus proves that an ordinary modification can reuse untouched
+retrieval work.
+
+Cold:
+
+#+begin_example
+  files rebuilt            8
+  pairs reconsidered      28
+  candidates rebuilt      28
+#+end_example
+
+Hot:
+
+#+begin_example
+  files reused             8
+  candidates reused       28
+  candidates rebuilt       0
+#+end_example
+
+Edit one file:
+
+#+begin_example
+  files reused             7
+  files rebuilt            1
+  pairs reconsidered       8
+  candidates reused       21
+  candidates rebuilt       7
+  independent oracle   equal
+#+end_example
+
+The same smoke test deliberately corrupts the retrieval generation.  Dryc rejects the
+snapshot, rebuilds, and still agrees with the clean oracle.
+
+* Suppression-boundary adversary
+
+Four identical small files are scanned with =token_max_frequency = 3=.  With four
+participants the shared anchor group is suppressed and no token candidate is emitted.
+After removing one file, the group falls below the suppression boundary and the three
+remaining pair candidates appear.
+
+Because file removal currently invokes conservative full regeneration, this fixture is
+about semantic correctness of the suppression boundary rather than partial file-remove
+reuse.  The oracle remains equal.
+
+* Monads parser result
+
+The release corpus remains =wisp.c + reader.c=.
+
+Cold oracle:
+
+#+begin_example
+  source                         24,388 LOC
+  canonical findings             1,812
+  verified clone surface         1,495 LOC
+
+  retrieval files
+    reused                           0
+    rebuilt                          2
+
+  retrieval pairs reconsidered       3
+  raw token candidates
+    reused                           0
+    rebuilt                      6,018
+    total                        6,018
+
+  canonical findings
+    reused                           0
+    rebuilt                      1,812
+
+  oracle                         equal
+#+end_example
+
+Identical hot oracle:
+
+#+begin_example
+  retrieval files reused             2
+  retrieval candidates reused    6,018 / 6,018
+  canonical findings reused      1,812 / 1,812
+  oracle                         equal
+#+end_example
+
+A final one-line prepend to =wisp.c= keeps the same 1,812 findings / 1,495 verified
+LOC and remains oracle-equal while reusing one of two file anchor states, 2,344 of
+6,018 raw token candidates, and all 1,812 canonical findings.  Only the retrieval work
+that actually touches the changed file/suppression relationships is rebuilt.
+
+On this two-file corpus the pair graph is naturally dense; the eight-file fixture is
+the clearer demonstration of partial cross-file retrieval reuse.
+
+* Research boundary
+
+Cycle 14 follows established incremental-analysis ideas: retain file-granular indexed
+state, maintain reverse relationships, and update only the region whose dependencies
+changed.  It does not inherit another system's correctness proof.  Dryc's own release
+claim remains equality with the independent reference path.
+
+Semantic-clone claims remain deliberately conservative.  Retrieval similarity may
+suggest duplicated responsibility; only stronger evidence is allowed into verified
+regression pressure.
+
+* Rejected shortcuts
+
+Cycle 14 permanently records three tempting mistakes:
+
+1. Deduplicating raw retrieval candidates before the existing cap changed canonical
+   truth and was rejected.
+2. Invalidating all untouched pairs sharing any dirty anchor was safe but needlessly
+   broad; only real pair contact or high-frequency suppression transitions now widen
+   retrieval invalidation.
+3. Reusing candidates across source-file add/remove preserved stale file-index-derived
+   fingerprints and caused oracle divergence; file-set changes now full-rebuild until
+   ordering identity is redesigned safely.
+
+* Release principle
+
+Cycle 14 does not claim that the complete project-intelligence graph is one ACID
+database transaction.  It introduces independently atomic retrieval and graph
+components plus an evidence record that ties the committed generations together.
+The next step is to make this transaction boundary wider while retaining clean
+reconstruction as fail-safe truth.

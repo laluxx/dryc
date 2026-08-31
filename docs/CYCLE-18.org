@@ -1,0 +1,118 @@
+#+title: dryc Cycle 18 — edited-source support slicing and retained history
+
+* Release boundary
+
+Release version: =0.18.0=.
+
+Cycle 18 makes the first dirty-source detector execution boundary evidence-directed
+instead of treating every source edit as an automatic whole-detector invalidation.
+The persisted canonical raw-contribution journal and project-graph reverse support are
+used together as an authorization proof.  Missing, incompatible, or incomplete
+support fails closed to ordinary execution; =--verify-incremental= remains the clean
+recomputation acceptance authority.
+
+* Edited-source detector execution
+
+For a dirty source scan, lexical and indexed-token work can now split into two sets:
+
+- unaffected raw contributions replayed from the committed canonical generation; and
+- the affected reverse-support closure rebuilt from current source/retrieval state.
+
+Lexical window shards for unchanged files remain reference evidence, but group
+construction is restricted to keys that touch the changed/TU frontier or match a
+previously affected stable contribution fingerprint.  The latter is required for the
+removal case: a three-location clone may become a two-location clone after the edited
+occurrence disappears.
+
+Token retrieval continues to use its path-stable differential index.  Unchanged pair
+candidates are replayed while changed-file pairs are reconsidered.  The release smoke
+changes one member of a three-file clone, proves unaffected contribution replay plus
+affected contribution rebuild, and requires equality with the independent clean
+oracle.
+
+Native semantic TU parsing remains differential, but edited-source CloneDetector
+slicing is *not* authorized on the packaging host without a real LLVM SDK.  Semantic
+clone detection therefore keeps its full-execution fallback until the native matrix can
+prove a narrower implementation.
+
+Scan/graph/change evidence records =closure_authorized=, =partial_execution=, and a
+fallback reason.  Project graph generation advances to v5 so two transactions with the
+same findings but different execution authority cannot alias.
+
+* Explicit transaction-history retention
+
+=dryc compact [path] --retain N= previews an explicit retention boundary.  It is
+non-mutating unless =--accept= is supplied.
+
+On acceptance dryc:
+
+1. follows the current manifest's parent chain and retains the newest N roots;
+2. removes only valid historical manifests outside that retained set; and
+3. runs the existing conservative generation GC to reclaim state that has become
+   unreachable.
+
+The current manifest/pointer are never a pruning target.  Manifest pruning happens
+before generation deletion, so an interruption can leak immutable files but cannot
+make the current transaction reference deleted state.  Malformed history causes
+compaction to refuse mutation exactly as GC does.
+
+Manifests written by Cycle 18 use the checksummed V2 wire format and record their parent
+transaction.  V1 manifests remain readable and form a natural legacy history boundary.
+
+* Native model-completeness reasons
+
+=ParameterFlowFact= now carries =model_incompleteness_reasons=.  The semantic shard is
+V4 and persists both the summary completeness label and exact named reasons.  Current
+reason classes include:
+
+- =pointer-arithmetic=;
+- =parameter-address-taken=;
+- =unmodeled-direct-parameter-use=;
+- =cfg-predecessor-gap=; and
+- =fixed-point-limit=.
+
+Pointer comparisons and logical negation are classified as pointer-value observations
+rather than pointee reads.  The native test corpus adds pointer arithmetic and requires
+the exact reason when built under the maintained Clang SDK matrix.  This packaging host
+still cannot claim a real LibTooling runtime result because its LLVM development SDK is
+absent.
+
+* Machine/state contracts
+
+#+begin_example
+release                       0.18.0
+scan                          dryc.scan.v13
+project graph                 dryc.project-graph.v5
+incremental plan              dryc.incremental-plan.v5
+project transaction evidence  dryc.project-transaction.v4
+transaction audit             dryc.transaction-audit.v1
+transaction GC                dryc.transaction-gc.v1
+transaction compaction        dryc.transaction-compaction.v1
+analysis identity             dryc-analysis-schema-v15
+semantic shard                DRYC_SEMANTIC_SHARD_V4
+manifest wire format          DRYC_INTELLIGENCE_TRANSACTION_V2
+#+end_example
+
+The current graph store is =.dryc/graph-v5/=.  Canonical raw replay remains
+=.dryc/cache/canonical-v9/= and token retrieval remains =retrieval-v2=.
+
+* Adversarial gates
+
+Cycle 18 retains every prior portable gate and adds:
+
+- dirty reverse-support partial detector execution with clean-oracle equality;
+- the 3-occurrence → 2-occurrence clone removal case;
+- explicit retention preview/apply, current-pointer preservation, and generation GC;
+- malformed-history compaction refusal; and
+- exact native incompleteness-reason assertions in the SDK-only native test.
+
+Hard process-crash recovery and both dependency-scanner API compatibility shapes remain
+release gates.  Unsupervised rewriting remains withheld.
+
+* Cycle 19 target
+
+Next work should make native semantic clone execution itself support-sliced under real
+Clang SDKs, add measurable work budgets (not only contribution counts) for each partial
+family, and make retention policy durable/configurable without weakening explicit
+mutation authority.  Power-loss/fsync durability and concurrent-writer coordination
+remain separate claims from the process-crash guarantees already tested.

@@ -1,0 +1,12 @@
+dryc Cycle 10 Monads stress summary
+===================================
+Corpus: wisp.c + reader.c
+LOC: 24,388
+Canonical findings: 1,815
+Verified clone-surface LOC: 2,590
+Advisory candidate-removal LOC: 17,718
+Token index: 163,968 tokens / 163,914 grams / 36,552 anchors
+First run: 0 hits / 2 misses / 2 writes; 0.63s; 31,064 KB RSS
+Second run: 2 hits / 0 misses / 0 writes; 0.60s; 28,832 KB RSS
+ASan+UBSan no-cache scan: metric/finding parity PASS
+Persisted graph/status/impact JSON: PASS

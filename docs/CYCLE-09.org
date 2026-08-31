@@ -1,0 +1,165 @@
+#+title: Cycle 09 — Make the project graph explorable
+
+* Theme
+
+Cycle 09 combines two product requirements that belong together:
+
+1. make dependency/impact truth precise enough to support incremental semantic
+   analysis and supervised edits;
+2. make every useful analysis control discoverable through a modern CLI whose
+   behavior is reproducible by both humans and LLM agents.
+
+The CLI is not treated as a pile of argument checks.  It is now an explicit
+subsystem and a documented product contract.
+
+* Shipped
+
+- Version =0.9.0=.
+- New =cli.hpp/.cpp= subsystem and refactored =main.cpp= dispatch.
+- Focused =dryc <command> --help= for every principal command.
+- Top-level =--help-all= exhaustive reference grouped by analysis, policy,
+  terminal/output, dependency view, retrieval tuning, environment authority, and
+  exit status.
+- =dryc help <command>= support.
+- Modern terminal-aware help styling with truecolor when appropriate and clean
+  plain output when piped/non-TTY.
+- Typo suggestions for unknown flags.
+- Usage failures now exit =2= as documented instead of falling through the generic
+  runtime-failure exit =1=.
+- Public knobs for backend, compilation database, caches, persistence, exclusions,
+  exact-window analysis, token-index retrieval, presentation budget, output mode,
+  terminal color/animation/hyperlinks/width, dependency display, strict policy, and
+  supervisor acceptance.
+- No public fake Unicode switch: a previously considered control was removed
+  because the renderer does not yet honor such a switch end-to-end.
+- Analysis knobs are carried into =ScanOptions= rather than parsed and ignored.
+- Explicit =--compdb= override accepts a file or directory.
+- Repeatable =--exclude= source-directory filters.
+- Token-index and exact-window hard-coded constants are now user-controlled.
+- =--max-findings= remains presentation-only and cannot change regression truth.
+- Effective analysis settings are emitted into machine reports/evidence/briefs so
+  agents can reproduce the exact analysis rather than guessing defaults.
+- Scan envelope upgraded to =dryc.scan.v5=.
+- Agent brief upgraded to =dryc.agent-brief.v5=.
+- Finding evidence remains =dryc.finding-evidence.v4= and now carries effective
+  analysis settings.
+- New =dryc deps= human/JSON dependency graph surface.
+- New =dryc impact <file>= human/JSON blast-radius surface.
+- Native semantic model now records compiler-observed =translation unit -> included
+  file= edges via Clang preprocessor callbacks.
+- Semantic shards store those dependency edges and dependency content identities.
+- Semantic shard invalidation is now precise for dependencies already observed by
+  the compiler: changing a private header reparses the dependent TU; changing a
+  shared header reparses each TU that actually recorded it.
+- System-header dependency identity uses path/size/mtime under a shard already
+  coupled to Clang toolchain identity, avoiding complete SDK re-hashing on every
+  scan while still detecting normal package/toolchain changes.
+- Native tests upgraded with a private-header, source-file, and shared-header
+  invalidation sequence.
+- New =dryc_cli_smoke= CTest exercises help, flags, version, typo repair, and usage
+  exit semantics.
+- New =docs/CLI.org= preserves the command-line contract beyond the executable help.
+
+* Dependency design
+
+Cycle 08 used a global tracked-header-universe identity.  It was correct but coarse:
+one header change could invalidate every semantic shard.
+
+Cycle 09 removes that global header identity from the shard key.  A successfully
+parsed TU stores the dependencies Clang actually observed while preprocessing it.
+A cached shard is reusable only when those dependency identities still match.
+
+This produces the desired invariant:
+
+#+begin_example
+change a.c       -> reparse a.c TU
+change a_only.h  -> reparse only TU(s) that included a_only.h
+change shared.h  -> reparse all TU(s) that included shared.h
+#+end_example
+
+Missing/unreadable dependencies invalidate rather than being trusted.
+
+Cycle 09 does not claim that =PPCallbacks= is the final large-project dependency
+scanner.  Clang has a dedicated dependency-scanning service/tool with shared caches
+and an optimized dependency-directives mode.  That is the intended research path
+for obtaining dependency truth without requiring a full AST parse merely to learn
+what became stale.
+
+* CLI design decisions
+
+The help surface follows a two-level model:
+
+#+begin_example
+dryc scan --help      common path, readable immediately
+dryc --help-all       exhaustive control/evidence reference
+#+end_example
+
+Every accepted public flag must be documented.  Compatibility aliases are called
+out rather than silently existing.
+
+The CLI distinguishes:
+
+- analysis knobs: may change finding identity;
+- cache knobs: may change cost, never truth;
+- presentation knobs: may change rendering, never truth;
+- authority knobs: change what state may be accepted;
+- policy knobs: change what a gate considers acceptable.
+
+This distinction is emitted in documentation and machine evidence because agents
+must not confuse display configuration with semantic configuration.
+
+* New graph queries
+
+=dryc deps= exposes compiler-observed TU/header edges.  System headers can be hidden
+for human readability without disappearing from semantic invalidation.
+
+=dryc impact FILE= uses current dependency, function, finding, and call-edge facts to
+show a bounded blast radius before an edit.  It deliberately does not call itself a
+whole-program impact proof; indirect calls, generated build inputs, runtime loading,
+and incomplete semantic models can still matter.
+
+* Research decisions
+
+- Continue using Clang compilation commands as translation-unit truth.  The JSON
+  Compilation Database exists specifically to preserve the command required to
+  replay each TU; =arguments= avoids shell-unescaping ambiguity.
+- Use compiler/preprocessor-observed include edges rather than a handwritten
+  textual include parser.
+- Investigate =DependencyScanningService=/=DependencyScanningTool= for faster
+  dependency refresh on large projects.  The service has shared scanning state and
+  supports an optimized dependency-directives mode.
+- CLI help should expose common commands/options early, keep command-specific help
+  focused, provide examples, and use stable non-zero exit statuses for scripts.
+- Do not let “many flags” become uncontrolled complexity.  A knob is justified only
+  when it controls a real analysis, policy, persistence, dependency, or presentation
+  behavior.
+
+* Verification notes
+
+The packaging host still lacks a usable LLVM/Clang development SDK, so native
+Cycle-09 code cannot be honestly claimed as linked/runtime-tested here.  The user's
+LLVM development machine is therefore the required native gate and should see four
+CTest entries: generic unit tests, adversarial benchmark smoke, CLI smoke, and
+=dryc_native_tests=.
+
+Fallback release verification covers GCC, clang++, ASan/UBSan, CLI behavior,
+benchmark fixtures, JSON schemas, and the real Monads parser corpus.
+
+* Next
+
+Cycle 10 should turn dependency observation into a more scalable persistent project
+graph:
+
+- use/research Clang's dependency-scanning substrate for cheap stale-TU discovery;
+- persist reverse dependency indexes and symbol/call/finding relationships;
+- recompute only findings touched by changed semantic shards;
+- let mission scope propose impacted files without letting the agent authorize its
+  own widening;
+- introduce a project configuration file with explicit precedence
+  =CLI > environment > project config > defaults=, while always emitting the
+  effective configuration;
+- generate shell completion/man-page material from one option schema rather than
+  allowing help/parser/docs to drift;
+- continue improving the interactive inspector from actual project topology;
+- keep automatic rewriting withheld until the semantic and mission contracts remain
+  stable under real projects.

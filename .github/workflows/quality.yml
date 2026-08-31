@@ -1,0 +1,38 @@
+name: quality
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  compilers:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++, clang++]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y build-essential clang cmake ninja-build python3
+      - name: Complete strict suite
+        run: >-
+          python3 test.py --clean --generator Ninja
+          --cmake-arg=-DDRYC_ENABLE_CLANG=OFF
+          --cmake-arg=-DCMAKE_CXX_COMPILER=${{ matrix.compiler }}
+
+  sanitizers:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build python3
+      - name: Complete ASan + UBSan suite
+        env:
+          ASAN_OPTIONS: detect_leaks=1
+          UBSAN_OPTIONS: print_stacktrace=1
+        run: >-
+          python3 test.py --clean --build-dir build-sanitize --config Debug --generator Ninja
+          --cmake-arg=-DDRYC_ENABLE_CLANG=OFF
+          --cmake-arg=-DCMAKE_CXX_COMPILER=clang++
+          --cmake-arg=-DDRYC_ENABLE_SANITIZERS=ON

@@ -1,0 +1,319 @@
+#+title: dryc Cycle 13 — Maintain canonical findings transactionally
+#+author: dryc project
+#+startup: overview
+
+* Goal
+
+Cycle 12 made detector contributions incremental and introduced a clean-recompute
+oracle.  Cycle 13 crosses the next correctness boundary: canonical finding fusion may
+reuse prior results, but only while an independent global-fusion reference remains able
+to falsify the optimization.
+
+The release invariant is:
+
+#+begin_example
+  transactional canonical maintenance(current contributions, previous support)
+      ==
+  independent global full fusion(current contributions)
+#+end_example
+
+The word =independent= matters.  An oracle that shares the partitioning or support
+algorithm under test cannot detect a bug in that algorithm.
+
+* Canonical support transaction
+
+Raw detector contributions now receive stable content-derived signatures.  The
+optimized canonicalizer persists, for every final finding, the exact raw contribution
+signatures that supported it.
+
+Disposable state:
+
+#+begin_example
+  .dryc/cache/canonical-v7/current.idx
+#+end_example
+
+Snapshot magic:
+
+#+begin_example
+  DRYC_CANONICAL_TRANSACTION_V2
+#+end_example
+
+The snapshot is checksummed and installed through a temporary file + rename.  A corrupt
+or incompatible snapshot is ignored and rebuilt.  It remains acceleration state, not
+accepted evidence.
+
+A new scan performs this transaction:
+
+#+begin_example
+  current raw contributions
+          │
+          ├── identify previous support still present
+          │
+          ├── mark new/missing-support contributions dirty
+          │
+          ▼
+  provisional dirty fusion
+          │
+          ├── compare with retained findings using the real fusion predicate
+          │
+          ├── invalidate only retained findings that can actually merge
+          │
+          └── add their support to dirty work
+                         │
+                         └── repeat to fixed point
+          │
+          ▼
+  retained supported findings + rebuilt dirty closure
+          │
+          ▼
+  atomic canonical support snapshot
+#+end_example
+
+This is intentionally conservative about correctness and aggressive only where the
+actual fusion predicate proves independence.
+
+* Independent reference path
+
+Cycle 13 adds =canonicalize_findings_reference=.  It performs deterministic global
+fusion over the complete current contribution set and does not load or write the
+transactional canonical support snapshot.
+
+The oracle's clean side explicitly selects this reference path while disabling
+persistent acceleration caches.  Therefore the two sides no longer share the
+transactional maintenance strategy:
+
+#+begin_example
+  optimized side
+    contribution caches
+      -> transactional supported-finding maintenance
+
+  reference side
+    no disposable caches
+      -> one global deterministic full-fusion pass
+#+end_example
+
+The oracle envelope advances to:
+
+#+begin_example
+  dryc.incremental-oracle-run.v2
+#+end_example
+
+This correction was required during development: an early component-cache prototype
+made both sides of the oracle use the same partitioner.  That oracle could only prove
+repeatability of the partitioner, not equivalence to the pre-optimization semantics.
+
+* Deterministic fusion
+
+The reference and optimized paths need deterministic semantics before equality is a
+meaningful release invariant.
+
+Cycle 13 therefore strengthens fusion ordering:
+
+- evidence strength first;
+- confidence;
+- estimated removable lines;
+- deterministic structural cluster ordering.
+
+If a contribution can match multiple nearby retained findings, the minimum stable
+kept index wins rather than whichever element happened to arrive first from an
+=unordered_set=.
+
+This removes implementation-order noise from canonical graph identity.
+
+The final release corpus uncovered another determinism boundary before packaging:
+equal-score lexical/token candidates could still inherit unstable detector ordering
+before the advisory candidate cap.  Stable detector tie breakers are now applied
+before filtering/capping as well as during canonical fusion.  Batch truth must be
+deterministic before incremental truth can be meaningful.
+
+A final metric audit found that verified clone surface was being calculated after
+evidence fusion.  A token-only advisory occurrence could therefore be appended to a
+strong exact/AST finding and become part of the physical regression surface without
+strong evidence of its own.  Verified surface is now unioned directly from raw strong
+contributions before advisory fusion.  This intentionally creates a historical metric
+discontinuity: the clean Monads corpus is now 1,495 verified LOC rather than the
+previous ~2.59k fusion-contaminated value.  No source cleanup caused that drop.
+
+* Why the first component model was rejected
+
+The first safe implementation partitioned contributions by coarse physical source
+buckets.  It was correct under the independent reference, but one tiny Monads edit
+left 34/35 components reusable while the one dirty component contained roughly 1,655
+findings.
+
+That is technically incremental and practically disappointing.
+
+A second attempt tightened component edges to physical overlap.  It produced a
+slightly different canonical finding graph from global fusion.  That failure exposed
+two things at once:
+
+1. component boundaries must preserve the complete transitive behavior of the real
+   fusion predicate;
+2. the oracle itself must not share the optimization under test.
+
+Both designs were discarded rather than hidden behind a passing local test.
+
+* Fine-grained support closure
+
+The final Cycle 13 design reuses findings rather than giant source components.
+
+A previous finding is tentatively reusable only if all of its support contributions
+still exist.  New contributions and survivors from broken findings become dirty.
+Dirty contributions are provisionally fused.  A retained finding joins the dirty set
+only if =same_finding_surface= says it could really fuse with provisional dirty work.
+The process repeats until no retained finding can interact with the dirty closure.
+
+Everything outside that closure reuses its support topology and is rematerialized from current raw contributions so physical line locations stay current.
+
+Support identity is intentionally line-drift tolerant.  Lexical contributions use
+content identity plus occurrence paths; token contributions use matched normalized
+token content plus local contexts.  When multiple content-identical token contributions
+still share that base identity, dryc assigns stable instance identities by their
+relative physical order within the ambiguous class.  A line inserted earlier in the
+file therefore does not invalidate every later contribution.
+
+The support relation is therefore the useful incremental unit while coarse physical
+components remain only an explanatory/visual statistic.
+
+* Analysis identity boundary
+
+Cycle 13 intentionally advances the internal analysis identity to
+=dryc-analysis-schema-v11= and indexed retrieval identity to =token-index-v7=.  The
+cycle changes deterministic ordering, raw-support identity, cache semantics, and the
+provenance rule for verified clone surface.  Reusing prior analysis state across that
+boundary would therefore be unsound even when source bytes are unchanged.
+
+* Machine evidence
+
+Scan JSON =dryc.scan.v10= now includes =canonical_maintenance=:
+
+#+begin_example
+  contributions
+  components
+  components_reused
+  components_rebuilt
+  contributions_reused
+  contributions_rebuilt
+  findings_reused
+  findings_rebuilt
+  support_invalidations
+  snapshot_loaded
+  snapshot_written
+  transaction_fingerprint
+#+end_example
+
+Persisted run history advances to =dryc.run.v5= and records the reuse/rebuild counts,
+support invalidations, and transaction fingerprint.
+
+The transaction fingerprint identifies the maintained supported-finding snapshot.  It
+is an implementation identity, not a proof of arbitrary C semantic equivalence.
+
+* Explorer visibility
+
+The retained explorer now reads the latest run and renders a compact fusion-retention
+bar when canonical maintenance data is available.
+
+Conceptually:
+
+#+begin_example
+  fusion  ███████████████████░  1808 retained · 5 rebuilt · 4 invalidated
+#+end_example
+
+ASCII mode uses =#= and =.=.  Incrementality is deliberately visible: users and agents
+should be able to see how much project intelligence survived an edit.
+
+* Monads result
+
+The release stress corpus remains the real =wisp.c + reader.c= parser pair.
+
+Clean baseline:
+
+#+begin_example
+  source                         24,388 LOC
+  canonical findings             1,812
+  verified clone surface         1,495 LOC
+  raw canonical contributions    2,133
+  support components                34
+  advisory reduction potential   17,586 LOC
+  oracle                         equal
+#+end_example
+
+Identical hot scan:
+
+#+begin_example
+  findings reused                1,812
+  findings rebuilt                  0
+  contributions reused           2,133
+  contributions rebuilt              0
+  oracle                         equal
+#+end_example
+
+After a one-line edit in =wisp.c=:
+
+#+begin_example
+  canonical findings             1,813
+  verified clone surface         1,522 LOC
+
+  components reused                 32 / 33
+  contributions reused           2,044 / 2,134
+
+  findings reused                1,808 / 1,813
+  findings rebuilt                   5
+  support invalidations              4
+
+  oracle                         equal
+#+end_example
+
+The first coarse component implementation would have rebuilt roughly 1,650 findings
+for the same class of edit.  The final support transaction rebuilds 5 while retaining
+oracle equality.
+
+* Research rationale
+
+The architecture is consistent with several mature incremental-analysis lessons:
+
+- clangd keeps project index information file-granular, layers reusable indexes, and
+  exposes relation/reverse-relation queries instead of treating every query as a
+  fresh whole-program reconstruction;
+- production CodeQL incrementalization explicitly updates prior analysis results from
+  code changes and identifies interprocedural/context-sensitive dependencies as the
+  hard part rather than assuming locality;
+- interactive abstract interpretation retains unaffected invariants and invalidates
+  along dynamically tracked dependencies to reduce reanalysis while preserving
+  consistency.
+
+These are architectural precedents, not claims that dryc implements those systems or
+inherits their correctness proofs.
+
+References are recorded in =docs/RESEARCH.org=.
+
+* Release boundary
+
+Cycle 13 does *not* yet make every detector stage transactionally incremental.
+
+Current state:
+
+#+begin_example
+  exact-window contribution shards     incremental
+  normalized-token shards              incremental
+  native semantic TU shards            incremental when available
+  canonical finding support            transactional incremental
+  final retained/rebuilt fusion         transactional incremental
+
+  cross-file token candidate retrieval still reconstructed globally
+  persistent project graph install      still snapshot-oriented
+  path-sensitive V3 evidence            intentionally narrow
+#+end_example
+
+On unsupported/corrupt prior support state, dryc reconstructs canonical findings rather
+than guessing.
+
+* Next boundary
+
+Cycle 14 should make detector candidate generation itself differential, persist the
+support/dependency graph in a more queryable transactional form, record canonical
+transactions as evidence/history rather than only acceleration stats, and deepen the
+explorer's before/dirty/rebuilt visualization.
+
+Automatic rewriting remains supervised/off until these incremental and semantic
+contracts have survived broader native real-world use.

@@ -1,0 +1,5 @@
+Cycle 04 source/document line counts
+====================================
+  3710 total
+  838 total
+385 /mnt/data/dryc-cycle-04/README.org

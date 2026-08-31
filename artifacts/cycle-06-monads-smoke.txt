@@ -1,0 +1,27 @@
+dryc Cycle 06 Monads stress corpus
+
+LOC: 24388
+files: 2
+verified clone surface LOC: 2590
+candidate removable LOC: 17718
+canonical findings: 1815
+normalized tokens: 163968
+k-grams: 163914
+winnowed anchors: 36552
+TIME elapsed=1.14 rss_kb=30612
+
+second run delta:
+{
+  "available": true,
+  "against_run_id": "20260817T182200-281192Z",
+  "lines": 0,
+  "bytes": 0,
+  "clusters": 0,
+  "duplicate_surface_lines": 0,
+  "candidate_removable_lines": 0,
+  "new_candidates": 0,
+  "unchanged_candidates": 1815,
+  "updated_candidates": 0,
+  "absent_candidates": 0,
+  "analysis_compatible": true
+}

@@ -1,0 +1,144 @@
+#+title: Terminal visual language
+
+* Goal
+
+The terminal should make source compression spatial, inspectable, and satisfying without breaking the terminal as a terminal.
+
+* Product rules
+
+- retained redraw while real work is occurring;
+- native scrollback remains valuable product functionality;
+- color encodes category/state, never decoration alone;
+- motion corresponds to actual work;
+- Unicode density represents real measured density;
+- negative space beats box spam;
+- ranked objects receive stable anchors;
+- source locations are OSC-8 navigable where supported;
+- selection/copy/scriptability are not sacrificed for fullscreen spectacle;
+- monochrome output preserves hierarchy;
+- JSON contains the same underlying facts without presentation state.
+
+* Current visual grammar
+
+** Analysis stream
+
+#+begin_example
+source → load → syntax → identity → clusters → rank
+#+end_example
+
+** Source mass
+
+Two quantities must remain visually distinct:
+
+- unique clone surface: measured physical pressure;
+- potential removable LOC: candidate estimate.
+
+They must never be rendered as though they are the same statistic.
+
+** Source topology
+
+Large files become horizontal density tracks.  Only the top ranked candidates receive numbered anchors.  Lower-ranked findings contribute pressure, not visual confetti.
+
+** Gate
+
+The gate is a compact acceptance instrument: project checks, source policy, clone-surface policy, and evidence identity.  It must reflect the selected policy exactly; a normal gate may allow legitimate source growth, while =--strict= may not.
+
+* Inline first, fullscreen only when earned
+
+Modern terminal applications often use an alternate screen for rich interaction, but that can remove native scrollback and complicate selection/copy in multiplexers and older terminals.  Codex exposes both alternate-screen and inline behavior.
+
+=dryc= therefore stays terminal-native/inline by default while interactive inspection requirements are still evolving.  A future component framework may provide overlays or full-screen inspection, but the default experience should remain composable with shell history, pipes, logs, CI, tmux, and ordinary terminal selection.
+
+FTXUI is a plausible C++ interaction layer because it provides DOM/layout, interactive components, mouse/keyboard handling, animation, and terminal rendering.  It is not adopted simply to obtain boxes and widgets.
+
+* Next visual frontier
+
+- side-by-side occurrence fragments;
+- keyboard candidate navigation;
+- expand/collapse evidence and risks;
+- live before/after compression geometry;
+- gate transition showing candidate → patch → verification → certificate;
+- native copyable transcript of every accepted/held decision.
+
+* Cycle 05 inspection surface
+
+=inspect= is now a source comparison operation.
+
+- Wide terminals show the first two occurrences side-by-side.
+- Narrow terminals preserve the same information in stacked form.
+- Finding lines and context lines have different visual weight.
+- Locations remain OSC-8 hyperlink capable.
+- Evidence kinds, confidence, identity, risk, and additional occurrences surround the code rather than replacing it.
+
+The design rule is that a user should be able to answer /what is duplicated, where, and why does dryc believe it/ without leaving the inspection surface.
+
+* Cycle 06 — truth hierarchy in the UI
+
+The renderer must not visually equate “candidate surfaced” with “regression proven.”  Future terminal work should make the evidence hierarchy visible:
+
+- discovery/advisory signal;
+- verified clone surface;
+- semantic/dataflow evidence;
+- accepted refactor certificate.
+
+The final interaction model should let a user descend from a topology/finding into source, token/macro provenance, correspondence history, and verification without turning the default scan into a wall of metadata.
+
+* Cycle 07 — visualize memory, not cache noise
+
+=dryc status= introduces a project-memory surface.  It separates disposable acceleration memory from durable runs/findings/evidence so the user can see what dryc knows without triggering a scan.
+
+=dryc trace= introduces the first temporal finding view.  A finding is no longer only a location in today's scan; it has a lifecycle across recorded runs.
+
+Future visual work should use that history spatially: a responsibility can remain stable, update, disappear after a successful compression, or recur.  Cache statistics remain secondary instrumentation and must never receive the same visual authority as finding/evidence state.
+
+* Cycle 08 — mission state is a visual contract
+
+Mission UI introduces a compact state machine rather than another diagnostics list:
+
+#+begin_example
+ARMED  ->  WORKING  ->  GREEN
+  |             |         |
+  +-----------> HOLD <-----+
+#+end_example
+
+The mission surface shows target trajectory, exact scope, source/verified-clone deltas, authority integrity, new verified findings, and build/test state.  Green explicitly tells an agent to stop and hand control to the supervisor; it does not show an automatic “accepted” celebration.
+
+This is still not the final interactive visual bar.  Cycle 08 prioritizes truthful state geometry so a later retained inspector can animate real mission/finding/graph transitions rather than decorating counters.
+
+
+* Cycle 09 — help is part of the visual language
+
+The help renderer uses the same sparse visual philosophy as analysis output:
+
+- one strong identity/title line;
+- short description before mechanics;
+- grouped commands/options rather than an alphabetic flag wall;
+- muted defaults and secondary commentary;
+- color only when the terminal supports/permits it;
+- plain output remains clean when piped;
+- examples close the help page so a user can copy a useful command immediately.
+
+Focused command help is intentionally shorter than =--help-all=.  The goal is
+progressive disclosure, not hiding controls.
+
+
+* Cycle 11 — retained explorer with inline default
+
+=dryc explore= is the first persistent retained interactive surface.  It defaults to
+primary-buffer inline mode and offers =--ui alternate= explicitly.  Search, movement,
+source context, Unicode/color policy, cursor restoration, and alternate-buffer
+transitions are now exercised through a pseudo-terminal release test.
+
+The product rule remains: fullscreen ownership is a capability, not a synonym for
+modern design.
+
+* Cycle 16 — transaction-aware project memory
+
+=status= surfaces canonical generation count, unified manifest count, and current
+transaction identity.  =graph= shows reverse detector-support coverage plus selected
+generations.  =changes= includes detector support in the recomputation frontier.
+
+* Cycle 20 — Windows console capabilities
+
+Windows uses =_isatty= and =GetConsoleScreenBufferInfo=.  Interactive startup requests
+UTF-8 code pages and virtual-terminal output; analysis does not depend on display support.

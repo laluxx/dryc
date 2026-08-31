@@ -1,0 +1,40 @@
+Cycle 17 files changed from packaged Cycle 16:
+
+ADDED:
+  docs/CYCLE-17.org
+  include/dryc/transaction_audit.hpp
+  scripts/detector-replay-smoke.sh
+  scripts/transaction-audit-gc-smoke.sh
+  src/transaction_audit.cpp
+
+MODIFIED:
+  CMakeLists.txt
+  README.org
+  docs/CLI.org
+  docs/GRAPH.org
+  docs/INCREMENTAL.org
+  docs/ROADMAP.org
+  docs/STATE.org
+  include/dryc/canonical.hpp
+  include/dryc/graph.hpp
+  include/dryc/incremental.hpp
+  include/dryc/model.hpp
+  include/dryc/token_index.hpp
+  include/dryc/transaction.hpp
+  scripts/benchmark-smoke.sh
+  scripts/cli-smoke.sh
+  src/analyzer.cpp
+  src/canonical.cpp
+  src/cli.cpp
+  src/explorer.cpp
+  src/graph.cpp
+  src/incremental.cpp
+  src/intelligence.cpp
+  src/main.cpp
+  src/report.cpp
+  src/terminal.cpp
+  src/token_index.cpp
+  src/transaction.cpp
+  tests/tests.cpp
+
+REMOVED:

@@ -1,0 +1,16 @@
+{
+  "schema":"dryc.project-memory.v2",
+  "root":"/tmp/dryc-cycle08-final-mission",
+  "token_shards":2,
+  "token_cache_bytes":800,
+  "semantic_shards":0,
+  "semantic_cache_bytes":0,
+  "mission_contracts":1,
+  "active_mission_id":"20260817T233147-907050Z",
+  "finding_journals":1,
+  "evidence_files":2,
+  "run_files":3,
+  "latest_run_id":"20260817T233147-910327Z",
+  "baseline_run_id":"20260817T233147-905615Z",
+  "baseline_generation":1
+}

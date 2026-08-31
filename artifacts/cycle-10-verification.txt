@@ -1,0 +1,85 @@
+dryc Cycle 10 verification
+==========================
+Date: 2026-08-18
+
+Build/toolchains
+----------------
+GCC 14.2 Release:
+  -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror
+  build: PASS
+  CTest: 3/3 PASS
+
+clang++ 17 Release:
+  same warning contract
+  build: PASS
+  CTest: 3/3 PASS
+
+clang++ 17 Debug:
+  DRYC_ENABLE_SANITIZERS=ON
+  AddressSanitizer + UndefinedBehaviorSanitizer
+  build: PASS
+  CTest: 3/3 PASS
+
+CLI/config
+----------
+dryc --help-json: valid dryc.cli.v1
+dryc scan --help-json: valid focused manifest
+public manifest: 20 commands, 40 option specs
+command actions/value domains: present
+bash completion: bash -n PASS
+config precedence live smoke:
+  project backend=lexical -> project
+  project max_findings=17 -> project
+  DRYC_TOKEN_GRAM=33 overridden by CLI --token-gram 35 -> cli
+pseudo-TTY help: workflow + DISCOVER present; 76 truecolor sequences observed
+scripts/*.sh: bash -n PASS
+
+Persistent graph
+----------------
+recorded scan -> dryc.project-graph.v1 PASS
+graph freshness after scan: true
+impact --memory on fresh graph: PASS
+source mutation -> graph stale
+impact --memory on stale graph: REFUSED as designed
+project memory exposes graph availability/freshness/size
+
+Monads parser corpus
+--------------------
+Input: wisp.c + reader.c
+LOC: 24,388
+canonical findings: 1,815
+verified clone surface: 2,590 LOC
+advisory reduction potential: 17,718 LOC
+first lexical scan: elapsed=0.63s, RSS=31,064 KB
+second cached scan: elapsed=0.60s, RSS=28,832 KB
+second token cache: 2 hits / 0 misses / 0 writes
+ASan+UBSan scan: same metrics/finding count
+status JSON: dryc.project-memory.v2 PASS
+graph JSON: dryc.project-graph.v1 PASS
+impact JSON: dryc.impact.v1 PASS
+
+Native Clang
+------------
+Packaging host has clang++ but no LLVM/Clang development CMake SDK.
+-DDRYC_REQUIRE_CLANG=ON configuration exits non-zero explicitly.
+No native-LibTooling runtime success is claimed on this host.
+The user's LLVM-enabled machine remains the native release gate.
+
+Source hygiene
+--------------
+Org-only docs: PASS
+Markdown docs: 0
+Generated .dryc state in source tree: checked before staging
+Final staged-tree rebuild/CTest: recorded during packaging pass
+
+Final staged-tree gate
+----------------------
+Source staged by explicit regular-file/directory/symlink copy with build/cache exclusions.
+Markdown: 0
+.dryc state before build: 0
+build directories inside staged source: 0
+GCC 14.2 Release warnings-as-errors: PASS
+CTest from external build directory: 3/3 PASS
+dryc.cli.v1 from staged binary: PASS (20 commands / 40 option specs)
+scripts/*.sh bash -n: PASS
+.dryc state after tests: 0

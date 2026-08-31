@@ -1,0 +1,12 @@
+{
+  "schema":"dryc.project-memory.v1",
+  "root":"/tmp/dryc-monads-c7",
+  "token_shards":2,
+  "token_cache_bytes":2623536,
+  "finding_journals":25,
+  "evidence_files":0,
+  "run_files":2,
+  "latest_run_id":"20260817T225154-384091Z",
+  "baseline_run_id":"",
+  "baseline_generation":0
+}

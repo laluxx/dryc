@@ -1,0 +1,192 @@
+#+title: dryc Cycle 15 — Make native Clang compatibility a release gate
+#+author: dryc project
+#+startup: overview
+
+* Goal
+
+Cycle 15 begins from a real production failure, not a synthetic feature request.
+Cycle 14's native dependency preflight assumed the newest
+=DependencyScanningServiceOptions= constructor shape.  A real Clang 22 SDK has the
+moved =clang::dependencies= namespace and headers used by dryc, but still constructs
+=DependencyScanningService= directly from =ScanningMode= and
+=ScanningOutputFormat=.  The result was a source-level build break before any native
+analysis could run.
+
+The Cycle-15 rule is therefore:
+
+#+begin_example
+  native compiler SDK
+       │
+       ▼
+  compile-test the API that is actually installed
+       │
+       ├── options API      → select options compatibility branch
+       ├── constructor API  → select constructor compatibility branch
+       └── neither          → keep Clang AST backend, disable dep preflight
+#+end_example
+
+LLVM version numbers are not the decision boundary.
+
+* Upstream transition
+
+Clang 22 exposes:
+
+#+begin_example
+  DependencyScanningService(
+      ScanningMode,
+      ScanningOutputFormat,
+      ...)
+#+end_example
+
+under =clang::dependencies=.
+
+The LLVM 23 release branch replaces that service constructor with:
+
+#+begin_example
+  DependencyScanningServiceOptions options;
+  DependencyScanningService(options)
+#+end_example
+
+The tool-level =DependencyScanningTool= API remains the dependency-preflight substrate.
+This is exactly the transition observed by the real Cycle-14 build failure.
+
+Primary references:
+
+- https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-22.1.0/clang/include/clang/DependencyScanning/DependencyScanningService.h
+- https://raw.githubusercontent.com/llvm/llvm-project/release/23.x/clang/include/clang/DependencyScanning/DependencyScanningService.h
+- https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-22.1.0/clang/include/clang/Tooling/DependencyScanningTool.h
+
+* CMake feature detection
+
+=cmake/DetectClangDependencyScanner.cmake= performs compile probes against the selected
+LLVM/Clang include directories.
+
+It tests the exact service construction forms rather than checking
+=LLVM_VERSION_MAJOR=.  The result is one of:
+
+#+begin_example
+  options
+  constructor
+  unsupported
+#+end_example
+
+CMake then defines exactly one compatibility macro:
+
+#+begin_example
+  DRYC_CLANG_DEPS_OPTIONS_API
+  DRYC_CLANG_DEPS_CONSTRUCTOR_API
+#+end_example
+
+and defines =DRYC_HAVE_CLANG_DEPENDENCY_SCANNER= only if a supported service API was
+actually compiled by the probe.
+
+Probe cache entries are deliberately cleared before each configure-time check so a
+build directory does not retain a stale answer after an SDK/package upgrade.
+
+* Compatibility layer
+
+Version-specific construction no longer lives in =semantic.cpp=.
+
+The boundary is isolated in:
+
+#+begin_example
+  src/clang_dependency_service_compat.hpp
+  src/clang_dependency_scanner_compat.hpp
+  src/clang_dependency_scanner_compat.cpp
+#+end_example
+
+=make_dependency_scanning_service()= is the only place that chooses between the two
+service constructors.  =DependencyPreflight= owns the service/tool pair and exposes the
+same project-local dependency-set operation to semantic caching regardless of which
+service API is installed.
+
+The semantic cache policy therefore remains unchanged:
+
+- a successful matching preflight permits reuse;
+- a changed dependency set invalidates reuse;
+- a failed preflight invalidates reuse;
+- an unsupported scanner API disables only this acceleration/safety preflight, not the
+  Clang AST backend itself.
+
+* Doctor evidence
+
+=dryc doctor= now names the selected scanner generation when compiled:
+
+#+begin_example
+  dep scan  Clang dependency-directives preflight compiled in (constructor API)
+#+end_example
+
+or:
+
+#+begin_example
+  dep scan  Clang dependency-directives preflight compiled in (options API)
+#+end_example
+
+This turns a formerly implicit build detail into direct field evidence.
+
+* Regression contract
+
+=scripts/clang-deps-compat-smoke.sh= creates two minimal SDK-shaped header fixtures and
+compiles the real dryc service compatibility factory against both:
+
+1. options API;
+2. constructor API.
+
+The same smoke also runs the CMake detector against both fake SDK shapes, proving that
+feature detection and implementation selection agree.
+
+This test runs even on hosts with no LLVM development SDK, so the compatibility logic
+cannot silently rot between native CI runs.
+
+* Native matrix
+
+=.github/workflows/native-clang.yml= now carries three native roles:
+
+#+begin_example
+  Clang 18  native AST fallback; moved scanner API unavailable
+  Clang 22  constructor dependency-scanner API
+  Clang 23  options dependency-scanner API
+#+end_example
+
+Clang 22/23 packages are obtained from the LLVM project's apt.llvm.org repository.
+The native smoke performs a cold scan, a hot scan, and the clean oracle.  When the
+dependency scanner is compiled, the hot scan must show dependency-preflight activity,
+zero preflight failures/invalidations, and translation-unit reuse.
+
+=scripts/configure-native-clang.sh= also discovers =llvm-config-23=.
+
+* Verification on the packaging host
+
+The Cycle-15 source itself was verified here with the native backend disabled because
+this packaging host does not contain LLVM/Clang development headers:
+
+#+begin_example
+  strict GCC Release build        PASS
+  tests                           7 / 7 PASS
+  compatibility API branches      options + constructor PASS
+  dryc --version                  0.15.0
+#+end_example
+
+No local native-Clang runtime claim is made from this host.  The triggering real-world
+Clang build supplied by the user had already shown that the constructor form links and
+that all seven Cycle-14 native tests passed; Cycle 15 converts that emergency patch
+into permanent detection, isolation, and regression coverage.
+
+* Scope decision
+
+The previously planned “unified project-intelligence transaction” is not discarded.
+It moves to Cycle 16.  A production compiler-API build failure has priority over adding
+another transaction layer: native compatibility must be boring and reproducible before
+transactional scope expands again.
+
+* Cycle 16 boundary
+
+Next:
+
+- path-stable retrieval identity for add/remove/rename;
+- reverse support indexes from changed source/TUs into detector contributions;
+- one recoverable commit protocol spanning retrieval, canonical support, semantic
+  graph, and transaction evidence;
+- crash/fault injection around every commit boundary;
+- transaction visualization in the retained explorer;
+- stronger native path-sensitive evidence with explicit model-completeness states.

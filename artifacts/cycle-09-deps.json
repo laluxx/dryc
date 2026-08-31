@@ -1,0 +1,8 @@
+{
+  "schema": "dryc.dependencies.v1",
+  "backend": "lexical",
+  "analysis_settings": {"backend_request":"lexical","cache_enabled":false,"token_index_enabled":true,"window_lines":8,"minimum_nonblank_lines":5,"max_findings_display":50,"token_gram":28,"token_winnow":8,"token_min_lines":4,"token_min_tokens":32,"token_max_frequency":48,"token_max_candidates":2048,"compilation_database_override":"","excluded_directories":[]},
+  "translation_units": 0,
+  "edges": [
+  ]
+}

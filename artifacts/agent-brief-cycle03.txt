@@ -1,0 +1,27 @@
+
+dryc  /  agent brief
+
+◆ mission  compress exactly one responsibility
+target     #1  ·  lexically normalized structure  ·  −96 LOC potential
+
+allowed surface
+  • /mnt/data/dryc-cycle-03-smoke/wisp.c
+
+execution contract
+  1  Inspect every occurrence and its callers before editing.
+  2  State the duplicated responsibility in one sentence.
+  3  Choose one canonical owner for that responsibility.
+  4  Make the smallest refactor that redirects the other occurrences to the canonical implementation.
+  5  Build and run the project tests.
+  6  Run dryc guard --strict and inspect the new scan delta.
+  7  Stop and explain if the patch cannot reduce duplication without changing behavior.
+
+stop if
+  ╰─ A required edit escapes the allowed files and cannot be justified as the minimum shared helper.
+  ╰─ The build or tests regress.
+  ╰─ dryc reports more candidate duplication after the patch.
+  ╰─ Total implementation LOC grows under the strict compression contract without a user-approved reason.
+  ╰─ The transformation depends on uncertain aliasing, macro, volatile, concurrency, or ownership semantics.
+
+machine contract  dryc brief 1 /mnt/data/dryc-cycle-03-smoke --json
+

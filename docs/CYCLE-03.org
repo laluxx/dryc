@@ -1,0 +1,67 @@
+#+title: Cycle 03
+#+subtitle: Give dryc memory and teeth
+#+date: 2026-08-17
+
+* Objective
+
+Make =dryc= capable of supervising iterative refactoring rather than merely reporting duplication.  The cycle must also establish a research-backed path for the clone engine, rewrite engine, evaluation methodology, and future evidence system.
+
+* Delivered
+
+** Persistent run memory
+
+A scan can now be represented as =RunSnapshot=.  Recorded runs live under:
+
+#+begin_example
+.dryc/
+  latest.json
+  baseline.json
+  runs/
+    <run-id>.json
+#+end_example
+
+Writes are staged through a temporary file and renamed into place.
+
+** Stable finding identity
+
+Each clone cluster now has a deterministic fingerprint based on its content identity rather than line position.  This makes cross-run comparison resilient to unrelated line insertions above a finding.
+
+** Last run versus baseline
+
+The most recent observation and accepted baseline are separate by design.  =dryc baseline= is an explicit acceptance action.  A later observation never moves the baseline implicitly.
+
+** Regression guard
+
+=dryc guard= compares against the accepted baseline when one exists, otherwise the previous run.
+
+Normal guard mode rejects duplicate-surface growth.  Strict mode also rejects source-LOC growth and exits with status 3 on failure.
+
+** Agent brief
+
+=dryc brief <id>= produces a bounded mission.  The JSON form is intended as direct model input and contains target fingerprint, allowed files, rules, steps, regression context, and stop conditions.
+
+** Terminal trajectory
+
+The final scan scene now has a trajectory layer.  With history available it renders source and duplicate sparklines and an explicit previous-run delta.  A regression is visually called out instead of being hidden inside counters.
+
+** Research record
+
+See =RESEARCH.org=.  The cycle reviewed and recorded design consequences from Clang CloneDetector, LibTooling, compilation databases, Clang Transformer/refactoring, flow-sensitive analysis, SARIF baselines, NiCad, SourcererCC, clone evaluation literature, and Alive2.
+
+* Verification performed
+
+- GCC 14 strict warning-clean build with =-Werror=.
+- clang++ 17 strict warning-clean build without native LibTooling packages.
+- =ctest= passes.
+- persistence/baseline/guard/brief unit coverage.
+- command-level regression demo verifies exit status 3.
+- Monads parser smoke scan verifies the new model on a ~24k LOC real C corpus.
+- JSON outputs are parsed by Python during packaging verification.
+
+* Known limitations
+
+The native LibTooling branch cannot be executed in the packaging environment because the development CMake packages are unavailable.  This remains a visible =doctor= condition.
+
+The current lexical detector is intentionally not considered the production scalability architecture.
+
+The guard currently measures source compression signals; build/test evidence adapters arrive next.

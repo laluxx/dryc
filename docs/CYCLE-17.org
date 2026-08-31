@@ -1,0 +1,172 @@
+#+title: dryc Cycle 17 — Execute from evidence, then audit it
+
+* Purpose
+
+Cycle 16 made retrieval, canonical support, graph state, and transaction evidence one
+committed project-intelligence transaction.  Cycle 17 starts using that persisted
+evidence to avoid detector work only when the previous transaction proves reuse is
+safe, while retaining the independent clean oracle as the acceptance authority.
+
+Release version: =0.17.0=.
+
+* Evidence-directed detector execution
+
+The canonical transaction advances to =canonical-v9= and records the raw detector
+contributions that produced the canonical findings, not only the fused result and
+support map.  Project graph v4 records detector-contract fingerprints and the actual
+execution/replay counters from the committed scan.
+
+A hot scan may replay detector contributions only when:
+
+- the source frontier is empty;
+- a valid Cycle-17 canonical replay snapshot exists;
+- the persisted detector contract fingerprint equals the current contract; and
+- the relevant retrieval/canonical generation passes normal checksum parsing.
+
+When those facts hold, lexical exact/normalized contributions are replayed from the
+canonical journal, token-index candidates are replayed from the immutable retrieval
+generation, and semantic contributions may be replayed when their semantic contract is
+unchanged.  The detector family is therefore not invoked merely to obtain a cache hit.
+
+If source inputs change, evidence is missing/corrupt, or a detector contract changes,
+Cycle 17 fails safe to normal detector execution.  Source-edit support is *planning*
+evidence; this release does not claim arbitrary sub-file detector slicing.
+
+A compilation/analysis-only change can retain lexical/token evidence while forcing the
+semantic detector contract to execute again.  That is the first cross-family partial
+execution boundary.
+
+* Independent oracle remains authoritative
+
+=scripts/detector-replay-smoke.sh= proves three states:
+
+1. cold scan executes detectors;
+2. fully hot scan replays contributions with zero lexical window-cache accesses;
+3. dirty source scan executes the affected detector families again.
+
+Every state runs =--verify-incremental= and must equal the independent clean oracle.
+Replay is acceleration evidence, never analysis truth by itself.
+
+* Predicted versus actual work
+
+=dryc.scan.v12= adds =detector_execution= with detector fingerprints, executed/replayed
+families, contribution counts, predicted support, support invalidations, and canonical
+contributions rebuilt.
+
+=dryc.incremental-plan.v4= carries both the next reverse-support prediction and the last
+committed execution record.  Human =dryc changes= output reports the same distinction.
+The retained explorer adds a compact execution line showing planned support versus
+actual invalidations/rebuilds and replayed/executed contributions.
+
+This intentionally avoids pretending that support identities and raw contribution
+counts are the same unit.  They are reported as separate measurements.
+
+* Transaction audit
+
+=dryc audit [path]= walks the committed intelligence store and validates:
+
+- the atomic =intelligence-v1/current= pointer;
+- every checksummed transaction manifest;
+- every retrieval, canonical, graph, and transaction-evidence generation referenced by
+  a valid manifest;
+- current-manifest resolution; and
+- reachability of generation-shaped files.
+
+Every valid manifest is a reachability root.  This is conservative by design: Cycle 17
+will not delete historical state merely because it is not the current transaction.
+A malformed manifest may hide references that cannot be recovered safely, so audit
+withholds reachability proof in that case.
+
+Machine output is =dryc.transaction-audit.v1=.
+
+* Fail-closed garbage collection
+
+=dryc gc= is preview-only.  It reports generations proven unreachable from *every valid
+manifest* but performs no mutation.
+
+=dryc gc --accept= removes those proven-unreachable generation/evidence files only when
+all manifests are parseable and the current pointer resolves to a valid manifest.  If
+reachability cannot be proven, mutation is refused with a nonzero exit status.
+
+=scripts/transaction-audit-gc-smoke.sh= manufactures orphaned retrieval, canonical,
+graph, and evidence files, verifies preview has no side effects, verifies explicit
+apply removes exactly those files, then adds a corrupt historical manifest and proves
+GC refuses mutation.
+
+Manifest history itself is not garbage-collected in this cycle.  A valid manifest is a
+root even if it was produced by a pre-pointer crash because there is no durable fact
+proving that manifest was never externally observed.  Safety wins over aggressive
+space reclamation.
+
+* Transaction compatibility
+
+Cycle 17 writes:
+
+#+begin_example
+.dryc/cache/retrieval-v2/<generation>.idx
+.dryc/cache/canonical-v9/<generation>.idx
+.dryc/graph-v4/<generation>.idx
+.dryc/transactions-v2/<transaction-id>.json
+.dryc/intelligence-v1/<transaction-id>.txn
+.dryc/intelligence-v1/current
+#+end_example
+
+The audit reader accepts the Cycle-16 canonical-v8 / graph-v3 generations referenced
+by existing valid manifests.  Project graph readers likewise retain v3/v2 backward
+readability while new writes use v4.
+
+* Machine contracts
+
+#+begin_example
+dryc                         0.17.0
+dryc.scan                    v12
+dryc.project-graph           v4
+dryc.incremental-plan        v4
+dryc.project-memory          v4
+dryc.project-transaction     v3
+dryc.transaction-audit       v1
+dryc.transaction-gc          v1
+dryc-analysis-schema         v14
+token-index identity         v9
+#+end_example
+
+* Release evidence
+
+Portable release gates now include ten tests:
+
+- core unit invariants;
+- benchmark smoke;
+- CLI/machine-contract smoke;
+- explorer pseudo-TTY smoke;
+- incremental clean-oracle transitions;
+- differential retrieval add/remove/rename/corruption;
+- hard-crash project-transaction recovery;
+- detector cold/hot/dirty replay under clean-oracle equality;
+- transaction audit/GC proof/refusal behavior; and
+- synthetic compilation of both Clang dependency-scanner API generations.
+
+The packaging host does not have the LLVM/Clang development SDK.  It therefore proves
+the portable compatibility layer but does not claim a real LibTooling runtime build.
+Clang-native execution remains a required real-SDK/CI gate.
+
+* Deliberate non-claims
+
+- Reverse support does not yet authorize arbitrary per-component detector execution on
+  edited source; source edits still fall back conservatively.
+- GC is not a retention policy and does not prune valid manifest history.
+- Audit/GC is not a concurrent-writer protocol; do not run destructive GC concurrently
+  with a recording scan.
+- Process-crash visibility is tested; full fsync/power-loss durability is not claimed.
+- Cycle 16's named =partial-fixed-point-limit= native completeness remains, but the
+  broader taxonomy replacing =partial-unmodeled-operations= needs real native-SDK
+  testing before it becomes a release claim.
+- Unsupervised rewriting remains unauthorized.
+
+* Cycle 18 boundary
+
+Next: use reverse-support closure to execute only provably affected detector components
+on edited source while the clean oracle remains the acceptance gate; introduce an
+explicit manifest-retention/compaction policy before pruning transaction history;
+deepen native unsupported-operation reasons under real Clang SDK tests; broaden
+real-repository/native fault evidence; and continue withholding unsupervised rewriting
+until those boundaries survive adversarial validation.

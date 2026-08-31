@@ -1,0 +1,10 @@
+
+dryc  /  verification contract
+
+◆ created  /mnt/data/dryc-cycle04-gate-demo/.dryc/config
+
+  ├─ build  cmake -S . -B build && cmake --build build
+  ├─ test  ctest --test-dir build --output-on-failure
+
+dryc will run these commands exactly, from the project root.
+

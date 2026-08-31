@@ -1,0 +1,761 @@
+#+title: dryc
+#+subtitle: Evidence-driven semantic compression for C
+#+startup: overview
+
+* dryc
+
+  =dryc= is a C-focused source-compression engine: it finds duplicated implementation and
+  duplicated knowledge, explains why the duplication matters, remembers the evidence across
+  runs, and provides deterministic gates for making a codebase smaller without quietly
+  changing what it means.
+
+  #+begin_quote
+  Make the codebase smaller without making it mean less.
+  #+end_quote
+
+  The project is intentionally narrower than a generic linter and more rigorous than a
+  similarity search tool.  It combines exact source analysis, normalized token retrieval,
+  optional native Clang semantics, incremental project memory, crash-safe transactions,
+  independent oracle checks, and a terminal interface designed for long-running engineering
+  work.
+
+  The current release is *0.22.0*.
+
+** What dryc is
+
+   - A duplication analyzer for C source trees.
+   - A semantic/indexing substrate for supervised refactoring.
+   - A persistent project-memory system: findings, support evidence, dependency frontiers,
+     and detector work can survive process boundaries.
+   - An evidence system: incremental results can be checked against a clean recomputation
+     oracle rather than trusted because a cache said so.
+   - A cross-platform command-line product.  The core runtime is maintained on Linux,
+     macOS/POSIX, and Windows; Windows commits use native Win32 durability primitives.
+   - A machine-readable tool.  Human terminal views sit on top of explicit JSON contracts.
+
+** What dryc is not
+
+   - It is not a compiler replacement.
+   - It is not a proof that two arbitrary C programs are semantically equivalent.
+   - It does not call a token-only similarity candidate a verified clone merely because the
+     score is high.
+   - It does not let presentation limits alter canonical finding truth.
+   - It does not let a cache become an authority over correctness.
+   - It does not silently fall back when =--backend clang= or =DRYC_REQUIRE_CLANG=ON= asks
+     for native Clang and that capability is unavailable.
+   - It is not an autonomous code-rewriting agent today.  The mission/evidence interfaces
+     are the deterministic substrate such an agent must obey.
+
+* Five-minute start
+
+  The project has one test entry point.  On a fresh checkout:
+
+  #+begin_src sh
+  python test.py
+  #+end_src
+
+  That command configures CMake, enables warnings-as-errors, builds the project, discovers
+  the complete CTest suite available on the current platform, and runs it with colored
+  per-test status and timings.  The default suite includes the Cycle 21 peak-RSS regression
+  gate.
+
+  Build the CLI directly when you do not need the test runner:
+
+  #+begin_src sh
+  cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+  cmake --build build --parallel
+  ./build/dryc doctor
+  ./build/dryc scan .
+  #+end_src
+
+  Then inspect a finding:
+
+  #+begin_src sh
+  ./build/dryc inspect 1 .
+  ./build/dryc trace 1 .
+  ./build/dryc evidence 1 .
+  #+end_src
+
+  If the project has a compilation database and this build contains the native backend:
+
+  #+begin_src sh
+  ./build/dryc scan . --backend clang
+  #+end_src
+
+  =dryc doctor= is the capability truth source.  Do not infer native support from a Clang
+  binary merely existing in =PATH=.
+
+* Why this project exists
+
+  Duplication in C is rarely only duplicated text.  The dangerous cases are duplicated
+  *decisions*:
+
+  - the same parser rule implemented in two control-flow shapes;
+  - the same ownership condition expressed through different helpers;
+  - the same bounds rule repeated before and after macro expansion;
+  - equivalent statement bodies with identifiers and literals changed;
+  - two functions that must evolve together because they encode one language rule.
+
+  A useful compression tool therefore needs several layers of evidence.  Exact matching is
+  valuable because it is precise and cheap.  Normalized token retrieval is valuable because
+  near-miss copies are common.  Clang is valuable because types, declarations, preprocessing,
+  translation units, and CFG information change what a C fragment means.  Persistence is
+  valuable because redoing all of that work after every edit is wasteful.  An independent
+  oracle is valuable because persistence introduces a new class of correctness risk.
+
+  =dryc= is the system built around those constraints.
+
+* Current capability map
+
+  | Area                    | Current behavior                                                             |
+  |-------------------------+------------------------------------------------------------------------------|
+  | Exact duplication       | Sliding lexical windows with compact, collision-guarded identities           |
+  | Near-miss retrieval     | Normalized C tokens, k-grams, winnowing, anchor index, maximal extension     |
+  | Native semantics        | Optional Clang LibTooling + CloneDetector + semantic shards                  |
+  | Dependency preflight    | Clang dependency scanner when the installed SDK exposes a supported API      |
+  | Clang API compatibility | CMake compile-feature detection; constructor and options scanner APIs        |
+  | Incrementality          | File/token/TU reuse plus persisted reverse detector-support closure          |
+  | Semantic slicing        | TU-level native replay/execution when the frontier proves it safe            |
+  | Correctness oracle      | Clean full recomputation compared to accelerated canonical findings          |
+  | Project graph           | Persisted files, dependencies, symbols, calls, findings, support evidence    |
+  | Transactions            | Immutable generations + one visibility pointer + crash recovery              |
+  | Concurrency             | Non-blocking single-writer exclusion + stale-parent rejection                |
+  | History                 | Audit, conservative GC, explicit retention/compaction                        |
+  | Windows                 | Native console, filesystem/transaction durability, writer locking, CI matrix |
+  | Memory                  | Cycle 21 compact representations + hard peak-RSS regression test             |
+  | UI                      | Human terminal views, JSON, SARIF, explorer, completion                      |
+
+* Architecture
+
+  #+begin_example
+                                     source tree
+                                         │
+                                         ▼
+                                discovery + fingerprints
+                                         │
+                         ┌───────────────┴────────────────┐
+                         │                                │
+                         ▼                                ▼
+                lexical exact path               project / compiler model
+                         │                                │
+                         │                    compile_commands.json
+                         │                                │
+                         │                 ┌──────────────┴──────────────┐
+                         │                 │                             │
+                         ▼                 ▼                             ▼
+               compact window index   token retrieval             native Clang
+                         │                 │                    AST / CFG / deps
+                         │          k-grams + winnowing                  │
+                         │                 │                             │
+                         └────────────┬────┴──────────────┬──────────────┘
+                                      ▼                   ▼
+                                raw contributions    support evidence
+                                      │                   │
+                                      └─────────┬─────────┘
+                                                ▼
+                                      canonical finding graph
+                                                │
+                        ┌───────────────────────┼───────────────────────┐
+                        ▼                       ▼                       ▼
+                independent oracle      persistent project graph    presentation
+                        │                       │                       │
+                        ▼                       ▼                       ▼
+                 equality/divergence     impact / changes / query   terminal / JSON
+                                                │
+                                                ▼
+                                      immutable transaction state
+  #+end_example
+
+  The boundaries are deliberate.  Retrieval proposes candidates; canonicalization owns
+  finding identity; presentation only selects what to show.  A display limit such as
+  =--max-findings= cannot change regression accounting or durable project truth.
+
+* Detection pipeline
+
+** Exact lexical windows
+
+   The precision-first detector slides a configurable line window over C source and groups
+   identical normalized window identities.  Cycle 21 changed the *representation*, not the
+   meaning of the detector:
+
+   - each source file is one contiguous byte buffer;
+   - line locations are 32-bit offsets into that buffer rather than one heap-allocated
+     =std::string= per source line;
+   - whitespace checks operate on =std::string_view= instead of allocating trimmed strings;
+   - a window stores two fixed 64-bit identities instead of retaining its full source text;
+   - the first identity preserves the existing finding fingerprint contract;
+   - the second identity is an independent collision guard;
+   - window records are stored in one flat vector and sorted into groups;
+   - previews are generated lazily only for groups that become findings;
+   - lexical source buffers are released before token indexing begins.
+
+   The cache moved from =windows-v2= to =windows-v3=.  Cache state is disposable: an absent,
+   old, malformed, or checksum-invalid shard is rebuilt.
+
+** Normalized token retrieval
+
+   The token path removes comments, normalizes identifiers/literals, builds overlapping
+   k-grams, applies winnowing, groups repeated anchors, and extends compatible diagonals into
+   maximal candidate regions.
+
+   Cycle 21 substantially reduced the in-memory indexing topology:
+
+   - token line coordinates use compact 32-bit values with explicit overflow rejection;
+   - an in-memory gram is now only =fingerprint + token_begin=;
+   - token end and source line range are derived from the token stream when required;
+   - a global anchor is a fixed *8-byte* record;
+   - the previous all-files duplicate =current_anchor_shards= retention was removed;
+   - dirty-anchor accounting is accumulated while the shard is already in hand;
+   - lexical bytes are no longer alive while the token index is being constructed.
+
+   Anchor cache format is now =DRYCAN02= under =.dryc/cache/anchors-v2/=.  Token streams remain
+   content-addressed and checksummed under =tokens-v1=.
+
+   Token retrieval is advisory evidence.  It is not automatically promoted to the same
+   confidence as exact or native semantic evidence.
+
+** Native Clang backend
+
+   When LLVM and Clang development CMake packages are available, dryc can compile a native
+   backend using LibTooling and CloneDetector.  The native model also records compiler-observed
+   dependencies, symbols/calls, semantic provenance, and explicit reasons when an analysis
+   proof is incomplete.
+
+   Use:
+
+   #+begin_src sh
+   cmake -S . -B build-native \
+         -DDRYC_REQUIRE_CLANG=ON \
+         -DDRYC_WARNINGS_AS_ERRORS=ON \
+         -DCMAKE_BUILD_TYPE=Release
+   cmake --build build-native --parallel
+   ./build-native/dryc doctor
+   ./build-native/dryc scan . --backend clang
+   #+end_src
+
+   The Clang dependency-scanner API changed upstream.  dryc does not guess a major-version
+   threshold.  CMake compile-tests the installed headers and selects either the older direct
+   constructor API or the newer options-struct API.  Unsupported scanner shapes fail that
+   capability closed while the rest of the native backend can report its actual status.
+
+   The maintained native CI matrix covers Clang 18, 22, and 23 so both scanner generations
+   remain intentional release surfaces.
+
+* Incremental correctness
+
+  Fast incremental analysis is only useful if "fast" cannot silently become "wrong".
+  The current model therefore separates three ideas:
+
+  1. *Prediction* — persisted project evidence identifies what may be affected.
+  2. *Execution* — only work whose reuse proof remains valid is replayed.
+  3. *Oracle* — an independent clean analysis can compare the accelerated canonical graph
+     against a cache-free reference.
+
+  The persisted reverse detector-support map connects source/TU/symbol changes back to raw
+  detector contributions.  On a fully hot scan, validated detector contributions can be
+  replayed.  On a dirty source scan, unaffected contributions can be replayed only when the
+  reverse closure is complete.  Missing or corrupt evidence widens execution; it never
+  narrows it optimistically.
+
+  For native semantics the current safe slicing boundary is the translation unit.  Reused
+  semantic shards replay unaffected native evidence.  CloneDetector work is submitted only
+  for reparsed/invalidated TUs when every such TU is inside the graph-derived frontier and
+  the previous support journal is complete.
+
+  Run the oracle explicitly:
+
+  #+begin_src sh
+  ./build/dryc oracle .
+  ./build/dryc scan . --verify-incremental
+  #+end_src
+
+  Machine output records predicted versus actual lexical keys, token pairs, semantic TUs,
+  and native bodies.  The goal is to make incremental performance falsifiable rather than
+  an implementation anecdote.
+
+* Transaction and crash model
+
+  Persistent intelligence is committed as immutable generations.  A transaction prepares
+  retrieval, canonical, graph, and evidence generations and makes them visible through one
+  final =current= pointer switch.
+
+  A commit is intentionally conservative:
+
+  1. construct immutable generation files;
+  2. validate every generation referenced by the candidate manifest;
+  3. acquire the project writer lock;
+  4. re-read and validate the parent transaction under the lock;
+  5. flush generation contents;
+  6. write and flush the manifest;
+  7. atomically replace the visibility pointer;
+  8. flush the containing directory or platform-equivalent visibility boundary;
+  9. release the writer lock.
+
+  A competing writer does not create a silent branch.  It fails closed.  A writer whose
+  parent became stale while analysis was running also fails closed.
+
+** POSIX
+
+   POSIX builds use =flock= for the writer boundary and file/directory =fsync= barriers around
+   the atomic pointer switch.
+
+** Windows
+
+   Windows is not a stubbed portability branch.  The transaction layer uses:
+
+   - =CreateFileW= for native paths;
+   - =LockFileEx= with immediate failure for cross-process exclusion;
+   - =FlushFileBuffers= for durable file contents;
+   - =MoveFileExW(MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)= for the visibility
+     replacement;
+   - native console APIs for terminal width, UTF-8 output, and virtual-terminal rendering.
+
+   The Windows release workflow builds both MSVC and clang-cl and runs the project test entry
+   point, including the memory gate.
+
+* Memory architecture and release budget
+
+  Memory is a correctness-of-engineering property in dryc, not an untracked optimization.
+  A source-compression tool should be cheap enough to leave running in real repositories.
+
+  The Cycle 21/22 optimization program specifically attacks peak resident memory, with Cycle 22 making the budget a packaged release gate.  On the deterministic release corpus
+  used by =scripts/memory-footprint-smoke.py=:
+
+  #+begin_example
+  96 C files
+  ~126,700 lines
+  ~2.70 MiB source
+  ~824k normalized tokens
+  ~221k winnowed anchors
+  #+end_example
+
+  The current Release build on the packaging Linux host measures approximately:
+
+  | Path                          | Peak RSS  |
+  |-------------------------------+-----------|
+  | Cycle 22 cold, cache disabled | ~23.1 MiB |
+  | Cycle 22 fully hot replay     | ~9.6 MiB  |
+
+  A pre-Cycle-21 Cycle 20 reference on the same scale class was roughly 74 MiB peak RSS.
+  The important release property is not the headline percentage; it is that regression is
+  now executable.
+
+  =scripts/memory-footprint-smoke.py= generates the corpus from scratch and reads peak RSS
+  from dryc's machine report.  Default hard limits are:
+
+  | Platform    | Cold limit | Hot limit |
+  |-------------+------------+-----------|
+  | Linux/macOS | 40 MiB     | 20 MiB    |
+  | Windows     | 64 MiB     | 36 MiB    |
+
+  The Windows limits include the higher PE/CRT working-set floor but still reject a return
+  to the old high-retention architecture.  CI can override limits through
+  =DRYC_TEST_COLD_RSS_LIMIT= and =DRYC_TEST_HOT_RSS_LIMIT= when performing an explicitly
+  controlled experiment; the normal release suite does not override them.
+
+  Linux peak RSS comes from =/proc/self/status= =VmHWM=.  That choice is deliberate:
+  =getrusage(RUSAGE_SELF)= can preserve the high-water mark of a large parent process across
+  =fork + exec= and would make a Python-launched memory test measure the harness rather than
+  dryc.  Windows uses =GetProcessMemoryInfo=; macOS uses its native =getrusage= high-water
+  semantics.
+
+* One test entry point
+
+  Run everything available for the current build/platform:
+
+  #+begin_src sh
+  python test.py
+  #+end_src
+
+  The runner is intentionally thin.  *CTest remains the source of test ownership.*  The
+  Python entry point:
+
+  1. configures the project;
+  2. enables =DRYC_WARNINGS_AS_ERRORS=;
+  3. builds the selected configuration;
+  4. asks CTest for its JSON test manifest;
+  5. runs each registered test independently;
+  6. prints colored pass/fail status and duration;
+  7. prints complete test output only for failures unless =--verbose= is requested.
+
+  Useful forms:
+
+  #+begin_src sh
+  # clean strict Release gate
+  python test.py --clean
+
+  # Debug
+  python test.py --config Debug
+
+  # force a no-Clang portable build
+  python test.py --generator Ninja --cmake-arg=-DDRYC_ENABLE_CLANG=OFF
+
+  # require native Clang instead of accepting fallback
+  python test.py --require-clang
+
+  # focus while developing
+  python test.py --match 'memory|transaction'
+  python test.py --exclude 'native'
+
+  # disable ANSI explicitly
+  python test.py --no-color
+  #+end_src
+
+  =NO_COLOR= is honored automatically.  The runner is pure Python and uses CMake/CTest
+  subprocesses, so the same entry point works in PowerShell, cmd, POSIX shells, and CI.
+
+  The default non-sanitized suite includes the peak-RSS gate.  Sanitizer configurations do
+  not register the RSS threshold test because allocator redzones/quarantine intentionally
+  change the memory model; all other sanitizer-safe tests remain CTest-owned.
+
+* CLI workflows
+
+** Observe and understand
+
+   #+begin_src sh
+   ./build/dryc scan .
+   ./build/dryc inspect 1 .
+   ./build/dryc trace 1 .
+   ./build/dryc evidence 1 .
+   ./build/dryc sarif .
+   #+end_src
+
+** Work from project memory
+
+   #+begin_src sh
+   ./build/dryc status .
+   ./build/dryc graph .
+   ./build/dryc changes .
+   ./build/dryc impact include/parser.h . --memory
+   ./build/dryc query called-by:emit_expr .
+   ./build/dryc explore .
+   #+end_src
+
+** Establish and enforce a compression baseline
+
+   #+begin_src sh
+   ./build/dryc baseline . --accept
+   ./build/dryc guard .
+   ./build/dryc guard . --strict
+   #+end_src
+
+   Baseline mutation is intentionally ceremonial.  Non-interactive baseline writes require
+   explicit supervisor authority through =DRYC_ALLOW_BASELINE_WRITE= in addition to
+   =--accept=.  An agent brief must not rewrite its own baseline to make a gate pass.
+
+** Verification contract
+
+   #+begin_src sh
+   ./build/dryc init .
+   ./build/dryc verify .
+   ./build/dryc gate . --strict
+   #+end_src
+
+   =verify= executes the repository verification contract.  =gate= combines verification
+   with compression policy.
+
+** Supervised mission
+
+   #+begin_src sh
+   ./build/dryc mission start 1 .
+   ./build/dryc mission status .
+   ./build/dryc mission gate .
+   DRYC_ALLOW_MISSION_ACCEPT=1 ./build/dryc mission accept . --accept
+   #+end_src
+
+   The mission model exists to make future automated refactoring narrow and accountable:
+   one target, one evidence trail, deterministic acceptance.
+
+** Audit and history maintenance
+
+   #+begin_src sh
+   ./build/dryc audit .
+   ./build/dryc gc .
+   ./build/dryc gc . --accept
+   ./build/dryc compact . --retain 8
+   ./build/dryc compact . --retain 8 --accept
+   #+end_src
+
+   =gc= and =compact= are previews unless =--accept= is explicit.  If transaction history is
+   malformed, cleanup refuses mutation instead of guessing which generation is safe to
+   remove.
+
+* Persistent state
+
+  A recorded project owns a =.dryc/= directory.  The important distinction is between
+  *disposable acceleration caches* and *transactional project intelligence*.
+
+  #+begin_example
+  .dryc/
+  ├── cache/
+  │   ├── windows-v3/        compact lexical-window shards
+  │   ├── tokens-v1/         normalized token streams
+  │   ├── anchors-v2/        compact winnowed anchor shards (DRYCAN02)
+  │   ├── semantic-v*/       native semantic shards when available
+  │   └── canonical-v*/      canonical support/fusion acceleration
+  ├── intelligence/
+  │   ├── retrieval/         immutable retrieval generations
+  │   ├── canonical/         immutable canonical generations
+  │   ├── graph/             immutable project-graph generations
+  │   ├── transactions/      manifests / evidence
+  │   └── current            one committed visibility pointer
+  ├── runs/
+  ├── evidence/
+  ├── missions/
+  └── ...
+  #+end_example
+
+  Deleting =.dryc/cache/= may cost time but must not change truth.  Transaction validation,
+  audit, oracle comparison, and corruption-rebuild tests exist specifically to enforce
+  that separation.
+
+* Configuration
+
+  Configuration is resolved deterministically.  Use:
+
+  #+begin_src sh
+  ./build/dryc config show .
+  ./build/dryc config explain .
+  #+end_src
+
+  The machine configuration contract is =dryc.configuration.v3=.  The exact precedence,
+  environment names, project-file syntax, and origin reporting are documented in
+  [[file:docs/CONFIG.org][docs/CONFIG.org]].
+
+  Do not guess an option spelling in automation.  Use the machine CLI manifest:
+
+  #+begin_src sh
+  ./build/dryc --help-json
+  #+end_src
+
+  The current machine CLI schema is =dryc.cli.v5=.
+
+* Machine contracts
+
+  Cycle 21 advances scan output because peak RSS is now a first-class machine field.  The
+  current primary contracts are:
+
+  #+begin_example
+  release                       0.22.0
+  scan                          dryc.scan.v15
+  machine CLI                   dryc.cli.v5
+  configuration                 dryc.configuration.v3
+  project graph                 dryc.project-graph.v6
+  incremental plan              dryc.incremental-plan.v6
+  project transaction evidence  dryc.project-transaction.v5
+  transaction audit             dryc.transaction-audit.v2
+  transaction GC                dryc.transaction-gc.v2
+  transaction compaction        dryc.transaction-compaction.v2
+  analysis identity             dryc-analysis-schema-v17
+  semantic shard                DRYC_SEMANTIC_SHARD_V4
+  manifest wire format          DRYC_INTELLIGENCE_TRANSACTION_V2
+  lexical window cache          DRYC_WINDOWS_V3
+  anchor cache                  DRYCAN02
+  #+end_example
+
+  =report.memory.peak_rss_bytes= is the Cycle 21 scan addition.
+
+  Schema names are contracts, not decorative version labels.  A consumer should check the
+  schema it understands before depending on field semantics.
+
+* Terminal and machine output
+
+  Human output can use color, Unicode, hyperlinks, animation, and alternate-screen explorer
+  UI.  Machine output is never expected to scrape those views.
+
+  Common terminal controls:
+
+  #+begin_src sh
+  --color auto|always|never
+  --animation auto|always|never
+  --hyperlinks auto|always|never
+  --unicode auto|always|never
+  --ascii
+  --plain
+  --ui inline|alternate
+  #+end_src
+
+  =NO_COLOR= is honored by dryc and by =test.py=.
+
+  For exhaustive command-scoped options:
+
+  #+begin_src sh
+  ./build/dryc --help-all
+  ./build/dryc --help-json
+  ./build/dryc scan --help
+  #+end_src
+
+* Windows
+
+  The core Windows path is a release surface, not a compatibility afterthought.
+
+  Typical MSVC build from a Developer PowerShell:
+
+  #+begin_src powershell
+python test.py --build-dir build-msvc
+  #+end_src
+
+  clang-cl + Ninja:
+
+  #+begin_src powershell
+python test.py `
+  --build-dir build-clangcl `
+  --generator Ninja `
+  --cmake-arg=-DCMAKE_C_COMPILER=clang-cl `
+  --cmake-arg=-DCMAKE_CXX_COMPILER=clang-cl `
+  --cmake-arg=-DDRYC_ENABLE_CLANG=OFF
+  #+end_src
+
+  The guaranteed Windows core does not require a LibTooling SDK.  Optional native Clang
+  analysis requires compatible LLVM/Clang development packages.  The maintained native
+  Clang semantic/scanner matrix currently runs on Linux; =doctor= reports exactly what a
+  particular Windows binary contains.
+
+  Windows details and durability semantics are documented in
+  [[file:docs/WINDOWS.org][docs/WINDOWS.org]].
+
+* Performance methodology
+
+  Performance claims in this project should be reproducible.
+
+  A useful benchmark or budget must state:
+
+  - source bytes and line count;
+  - file count;
+  - cold versus hot state;
+  - backend;
+  - whether persistent cache is enabled;
+  - compiler/build configuration;
+  - what the number measures: wall time, actual detector work, retained storage, or RSS;
+  - a hard regression threshold when the metric is important enough to protect.
+
+  Cycle 21 protects memory using a generated corpus rather than a developer's private
+  repository.  The generator is inside the test itself, so CI and a local checkout exercise
+  the same topology.
+
+  Existing work-budget tests separately protect predicted/actual detector execution.  Peak
+  RSS and detector work are related but deliberately not conflated.
+
+* Evidence and safety invariants
+
+  The project treats the following as non-negotiable:
+
+  1. *Correctness dominates deletion.* Net LOC reduction is a goal, not a proof.
+  2. *The model does not grade itself.* Deterministic tools own acceptance evidence.
+  3. *One finding can have many evidence kinds; weak evidence does not inherit strong
+     confidence automatically.*
+  4. *Presentation is not truth.* Limiting displayed findings cannot alter canonical state.
+  5. *Cache is acceleration.* Corruption rebuilds or widens work; it does not bless stale
+     results.
+  6. *Incremental reuse needs a proof.* Missing support evidence means execute more.
+  7. *Crash safety is part of correctness.* A partially written generation must not become
+     the visible project state.
+  8. *Concurrent writers fail closed.* No silent lost-update branch.
+  9. *Cleanup is conservative.* Invalid transaction history stops GC/compaction mutation.
+  10. *Claims are proportional to evidence.* "tests passed" is not called a theorem.
+
+* Development
+
+** Strict local gate
+
+   #+begin_src sh
+   python test.py --clean
+   #+end_src
+
+   This is the preferred command before packaging a cycle.
+
+** Sanitizers
+
+   #+begin_src sh
+   python test.py \
+          --build-dir build-sanitize \
+          --config Debug \
+          --generator Ninja \
+          --cmake-arg=-DDRYC_ENABLE_CLANG=OFF \
+          --cmake-arg=-DDRYC_ENABLE_SANITIZERS=ON
+   #+end_src
+
+   The RSS budget is intentionally not registered for sanitizer builds because ASan/UBSan
+   change allocator memory behavior by design.
+
+** Native Clang gate
+
+   #+begin_src sh
+   python test.py --build-dir build-native --require-clang
+   #+end_src
+
+   If your SDK requires explicit =LLVM_DIR= / =Clang_DIR=, pass them with repeated
+   =--cmake-arg= options.
+
+** Packaging rule
+
+   A cycle is not considered packaged merely because the working tree passed.  The release
+   process should:
+
+   1. run the strict suite;
+   2. remove build and runtime cache artifacts from the source package;
+   3. create the archive;
+   4. extract that exact archive into a fresh directory;
+   5. run =python test.py= from the extraction;
+   6. freeze the archive hash only after that succeeds.
+
+   This prevents missing-file and accidental-build-artifact errors from hiding behind a warm
+   working directory.
+
+* Limitations
+
+  Current boundaries are explicit:
+
+  - C is the first-class language.
+  - Native Clang requires development packages discoverable by CMake.
+  - The core Windows runtime is maintained; the native LibTooling Windows SDK matrix is not
+    yet a separate maintained CI matrix.
+  - Native semantic slicing is currently translation-unit granularity, not arbitrary
+    statement-level reuse.
+  - Token retrieval is candidate evidence, not a semantic-equivalence proof.
+  - FNV-based stable fingerprints are deterministic project identities, not cryptographic
+    security primitives.
+  - Extremely large single files / token streams beyond compact 32-bit index coordinates
+    fail with an explicit error rather than silently wrapping.
+  - The future refactoring agent is intentionally constrained by deterministic mission and
+    gate contracts; full autonomous rewriting is not the current product claim.
+
+* Documentation map
+
+  The README is the current-system overview.  Deeper contracts live in focused documents:
+
+  | Document             | Purpose                                         |
+  |----------------------+-------------------------------------------------|
+  | [[file:docs/CLI.org][docs/CLI.org]]         | command and machine-CLI contract                |
+  | [[file:docs/CONFIG.org][docs/CONFIG.org]]      | configuration precedence and provenance         |
+  | [[file:docs/STATE.org][docs/STATE.org]]       | persistent state and cache semantics            |
+  | [[file:docs/GRAPH.org][docs/GRAPH.org]]       | project graph schema and meaning                |
+  | [[file:docs/INCREMENTAL.org][docs/INCREMENTAL.org]] | frontier, replay, oracle, work budgets          |
+  | [[file:docs/EVIDENCE.org][docs/EVIDENCE.org]]    | evidence model and verification levels          |
+  | [[file:docs/EXPLORER.org][docs/EXPLORER.org]]    | interactive project-memory explorer             |
+  | [[file:docs/AGENTS.org][docs/AGENTS.org]]      | machine-agent constraints                       |
+  | [[file:docs/WINDOWS.org][docs/WINDOWS.org]]     | Windows runtime/build/durability contract       |
+  | [[file:docs/PERFORMANCE.org][docs/PERFORMANCE.org]] | memory/performance methodology and budgets      |
+  | [[file:docs/TESTING.org][docs/TESTING.org]]     | one-entry test architecture                     |
+  | [[file:docs/ROADMAP.org][docs/ROADMAP.org]]     | active roadmap                                  |
+  | [[file:docs/RESEARCH.org][docs/RESEARCH.org]]    | research notes and unresolved questions         |
+  | [[file:docs/CYCLE-21.org][docs/CYCLE-21.org]]    | Cycle 21 memory-architecture engineering record |
+  | [[file:docs/CYCLE-22.org][docs/CYCLE-22.org]]    | Cycle 22 release-hardening and packaging record |
+
+  Historical cycle records are preserved under =docs/CYCLE-*.org=.  They describe the state
+  of the project *at that cycle* and should not be treated as the current user manual.
+
+* Roadmap
+
+  Cycle 22 finishes the memory/documentation work as a packaged release and makes the
+  one-command suite the release authority across CI.  The next high-value work is expected to focus on:
+
+  - larger-repository time/RSS/work-budget envelopes;
+  - bounded token candidate scratch space under adversarial repetition;
+  - deeper native semantic slicing only where AST/support evidence can prove safety;
+  - a maintained native LibTooling Windows SDK matrix when toolchain packaging is reliable;
+  - continued reduction of persistent cache size and hot-scan allocation churn;
+  - richer evidence certificates for supervised refactoring.
+
+  The roadmap is evidence-driven.  A future optimization does not stay because it sounds
+  clever; it stays when correctness remains equal and the measured budget improves.

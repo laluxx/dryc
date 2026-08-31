@@ -1,0 +1,34 @@
+
+dryc · source compression for C
+╭─ dryc-monads-smoke ─────────────────────────────────────────
+│
+│  ⣾ discover    ─────────────  /tmp/dryc-monads-smoke
+│  ◆ discover    ━━━━━━━━━━━━━ 2/2  C source files
+│  ⣽ read        ───────────── 0/2  reader.c
+│  ⣻ read        ━━━━━━─────── 1/2  wisp.c
+│  ◆ read        ━━━━━━━━━━━━━ 2/2  source loaded
+│  ⢿ normalize   ───────────── 0/2  lexical fingerprints
+│  ◆ normalize   ━━━━━━━━━━━━━ 2/2  fingerprints ready
+│  ⡿ cluster     ─────────────  matching clone windows
+│  ◆ cluster     ━━━━━━━━━━━━━ 50/50  candidate clusters
+│  ⣟ rank        ───────────── 0/50  scoring opportunities
+│  ◆ rank        ━━━━━━━━━━━━━ 50/50  ranked
+│
+│    source                 fingerprints             clusters              ranked
+│      2 files ━━━━━━▶ 24.4k lines ━━━━━━▶ 50 groups ━━━━━━▶ 50 targets
+│
+│  24.4k LOC    ·    14 exact    ·    36 normalized    ·    −1.7k candidate LOC
+│  compression surface  ━━━━━━━───────────────────── 7.0%
+│
+│  top opportunity
+│
+│     wisp.c:1563–1570 ─────┤
+│     wisp.c:1608–1615 ─────┤
+│     wisp.c:1767–1774 ─────┤
+│     wisp.c:2321–2328 ─────╮
+│                  │
+│                  ╰── ◆ 01 NORMALIZED  ·  −96 LOC  ·  86%
+│                      ╰─ continue;
+│
+╰─ scan complete   inspect 1  ·  --json
+

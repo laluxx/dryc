@@ -1,0 +1,21 @@
+Files /mnt/data/dryc-cycle-14.tar-extracted-original/dryc-cycle-14/.github/workflows/native-clang.yml and ./.github/workflows/native-clang.yml differ
+Files /mnt/data/dryc-cycle-14.tar-extracted-original/dryc-cycle-14/CMakeLists.txt and ./CMakeLists.txt differ
+Files /mnt/data/dryc-cycle-14.tar-extracted-original/dryc-cycle-14/README.org and ./README.org differ
+Only in ./artifacts: cycle-15-clang-deps-compat.txt
+Only in ./artifacts: cycle-15-files-changed.txt
+Only in ./artifacts: cycle-15-verification.txt
+Only in .: cmake
+Files /mnt/data/dryc-cycle-14.tar-extracted-original/dryc-cycle-14/docs/CLI.org and ./docs/CLI.org differ
+Only in ./docs: CYCLE-15.org
+Files /mnt/data/dryc-cycle-14.tar-extracted-original/dryc-cycle-14/docs/RESEARCH.org and ./docs/RESEARCH.org differ
+Files /mnt/data/dryc-cycle-14.tar-extracted-original/dryc-cycle-14/docs/ROADMAP.org and ./docs/ROADMAP.org differ
+Only in ./scripts: clang-deps-compat-smoke.sh
+Files /mnt/data/dryc-cycle-14.tar-extracted-original/dryc-cycle-14/scripts/cli-smoke.sh and ./scripts/cli-smoke.sh differ
+Files /mnt/data/dryc-cycle-14.tar-extracted-original/dryc-cycle-14/scripts/configure-native-clang.sh and ./scripts/configure-native-clang.sh differ
+Files /mnt/data/dryc-cycle-14.tar-extracted-original/dryc-cycle-14/scripts/native-smoke.sh and ./scripts/native-smoke.sh differ
+Only in ./src: clang_dependency_scanner_compat.cpp
+Only in ./src: clang_dependency_scanner_compat.hpp
+Only in ./src: clang_dependency_service_compat.hpp
+Files /mnt/data/dryc-cycle-14.tar-extracted-original/dryc-cycle-14/src/cli.cpp and ./src/cli.cpp differ
+Files /mnt/data/dryc-cycle-14.tar-extracted-original/dryc-cycle-14/src/semantic.cpp and ./src/semantic.cpp differ
+Files /mnt/data/dryc-cycle-14.tar-extracted-original/dryc-cycle-14/tests/native_tests.cpp and ./tests/native_tests.cpp differ

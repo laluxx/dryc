@@ -1,0 +1,93 @@
+dryc Cycle 08 verification record
+=================================
+
+Version
+  0.8.0
+
+Fallback release builds
+  GCC 14.2.0 Release, DRYC_ENABLE_CLANG=OFF, DRYC_WARNINGS_AS_ERRORS=ON
+    build: PASS
+    dryc_tests: PASS
+    dryc_benchmark_smoke: PASS
+
+  clang++ 17.0.0 Release, DRYC_ENABLE_CLANG=OFF, DRYC_WARNINGS_AS_ERRORS=ON
+    build: PASS
+    dryc_tests: PASS
+    dryc_benchmark_smoke: PASS
+
+Sanitizers
+  clang++ 17 Debug
+  AddressSanitizer + UndefinedBehaviorSanitizer
+    dryc_tests: PASS
+    dryc_benchmark_smoke: PASS
+    full Monads wisp.c + reader.c scan: PASS
+
+Mission end-to-end
+  accepted baseline: PASS
+  mission start: PASS
+  exact allowed-file scope: PASS
+  target-improvement status: PASS
+  deterministic build/test mission gate: PASS
+  post-green edit invalidates acceptance: PASS
+  re-gate after restoring tree: PASS
+  supervisor acceptance: PASS
+  project-memory schema v2 JSON: PASS
+
+JSON contracts parsed
+  dryc.scan.v4: PASS
+  dryc.mission.v1: PASS
+  dryc.mission-check.v1: PASS
+  dryc.mission-gate.v1: PASS
+  dryc.finding-evidence.v3: PASS
+  dryc.project-memory.v2: PASS
+
+Native Clang
+  Packaging host does not provide LLVMConfig.cmake / ClangConfig.cmake.
+  DRYC_REQUIRE_CLANG=ON correctly fails configuration instead of falling back.
+  Native-only Cycle-08 tests are therefore NOT claimed as executed here.
+
+  Required native gate on LLVM SDK host:
+    cmake -S . -B build -G Ninja \
+      -DDRYC_REQUIRE_CLANG=ON \
+      -DDRYC_WARNINGS_AS_ERRORS=ON
+    cmake --build build -j"$(nproc)"
+    ctest --test-dir build --output-on-failure
+
+  Expected dedicated test when native Clang is enabled:
+    dryc_native_tests
+
+Native test requirements added in Cycle 08
+  cold semantic shard run: 2 misses / 2 writes / 2 reparses
+  identical run: 2 hits / 2 reuses
+  one .c content change: 1 hit / 1 miss
+  tracked header change: 0 hits / 2 misses (conservative)
+  typed functions/CFG facts: required
+  macro/token provenance: required
+  call edges: required
+  native clone signal: required
+  pointer flow facts: required
+
+Path-flow claim hardening
+  whole-pointee overwrite is only claimed for direct whole-pointee writes
+  member/array-element writes do not count as complete pointee overwrite
+  unclassified direct pointer uses set model_complete=false and degrade negative claims
+
+Documentation
+  Org files only
+  Markdown files: 0
+
+Final staged-source verification
+  clean staged source tree: PASS
+  fresh GCC Release Werror build: PASS
+  fresh staged CTest: 2/2 PASS
+  staged scan --no-record --no-cache JSON parse: PASS
+  staged source remained free of .dryc runtime state: PASS
+  Org documents: 17
+  Markdown documents: 0
+
+Primary-source API review before freeze
+  RecursiveASTVisitor Traverse* overrides aligned with DataRecursionQueue signature.
+  CFG getEntry/getExit/getNumBlockIDs APIs verified against current Clang doxygen.
+  Dataflow claim narrowed to whole-pointee overwrite + model completeness.
+  benchmark smoke now runs --no-record --no-cache: PASS
+  benchmark fixtures remain free of generated .dryc state after CTest: PASS

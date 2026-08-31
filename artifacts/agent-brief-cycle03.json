@@ -1,0 +1,12 @@
+{
+  "schema": "dryc.agent-brief.v1",
+  "root": "/mnt/data/dryc-cycle-03-smoke",
+  "mission": "compress one duplication cluster without changing behavior",
+  "target": {"id":1,"fingerprint":"7be749dbb19496ff","kind":"lexical-normalized","estimated_removable_lines":96,"confidence":0.86},
+  "regression_active": false,
+  "regression": {"available":false,"against_run_id":"","lines":0,"bytes":0,"clusters":0,"candidate_duplicate_lines":0,"new_candidates":0,"unchanged_candidates":0,"absent_candidates":0},
+  "allowed_files": ["/mnt/data/dryc-cycle-03-smoke/wisp.c"],
+  "rules": ["Work only on this duplication cluster and the minimum shared helper needed to remove it.","Preserve behavior, public interfaces, diagnostics, and source semantics unless the task explicitly requires otherwise.","Prefer deletion and reuse over new abstraction layers; a refactor that grows the implementation needs explicit justification.","Do not perform unrelated cleanup, renaming, formatting, or feature work.","Do not claim semantic equivalence from tests alone; report exactly which evidence was obtained."],
+  "steps": ["Inspect every occurrence and its callers before editing.","State the duplicated responsibility in one sentence.","Choose one canonical owner for that responsibility.","Make the smallest refactor that redirects the other occurrences to the canonical implementation.","Build and run the project tests.","Run dryc guard --strict and inspect the new scan delta.","Stop and explain if the patch cannot reduce duplication without changing behavior."],
+  "stop_conditions": ["A required edit escapes the allowed files and cannot be justified as the minimum shared helper.","The build or tests regress.","dryc reports more candidate duplication after the patch.","Total implementation LOC grows under the strict compression contract without a user-approved reason.","The transformation depends on uncertain aliasing, macro, volatile, concurrency, or ownership semantics."]
+}

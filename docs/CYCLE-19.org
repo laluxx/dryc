@@ -1,0 +1,155 @@
+#+title: dryc Cycle 19 — native TU slicing, work budgets, and durable commits
+
+* Release boundary
+
+Release version: =0.19.0=.
+
+Cycle 19 turns the native semantic boundary from a blanket edited-source fallback into a
+translation-unit proof.  It also makes incremental cost observable, gives history
+retention a durable project-policy input without granting implicit mutation authority,
+and strengthens the Linux/POSIX transaction commit boundary against concurrent writers
+and power loss.
+
+The independent clean oracle remains the acceptance authority.  No work-budget or cache
+metric is allowed to substitute for finding-graph equality.
+
+* Native semantic CloneDetector slicing
+
+Native Clang clone work is already isolated by semantic shard: each translation unit
+owns its parsed semantic facts and its own CloneDetector submission.  Cycle 19 uses that
+existing boundary rather than inventing statement-level slicing that the evidence cannot
+prove.
+
+For an edited-source native scan, semantic contribution slicing is authorized only when:
+
+1. the semantic detector contract matches the committed graph;
+2. the committed raw semantic-support journal is complete;
+3. Clang dependency/shard validation identifies the translation units actually reparsed;
+4. every reparsed translation unit belongs to the graph-derived affected TU frontier; and
+5. unaffected semantic contributions can be reconciled with the committed support
+   journal.
+
+When those conditions hold, validated semantic shards for unaffected TUs are replayed,
+CloneDetector receives function bodies only from reparsed TUs, and canonical fusion
+replays unaffected semantic contributions.  If any condition is uncertain, the
+semantic support-slicing claim is withheld and the ordinary fallback executes.
+
+A hot semantic replay is now additionally forbidden when dependency validation reparses
+any TU, even if the main source-tree fingerprint otherwise appears unchanged.  This
+closes a stale-header/dependency hole in the previous hot-path authorization.
+
+The maintained native test is the proof surface for the Clang 18/22/23 SDK matrix.  It
+requires cold execution in both TUs, zero native CloneDetector body submissions on a
+fully reused semantic cache, one executed/one replayed TU after a private-header edit,
+and an end-to-end dirty scan with =semantic_support_sliced=true=.  The packaging host
+without LLVM development headers cannot claim that runtime proof itself.
+
+* Measurable detector work budgets
+
+Scan, graph, transaction evidence, and =changes= now persist predicted and actual work:
+
+- lexical grouping keys predicted/considered;
+- indexed-token candidate pairs predicted/reconsidered;
+- semantic translation units predicted/reparsed; and
+- native function bodies actually submitted to CloneDetector.
+
+These counters measure detector work, not findings.  A hot scan must perform zero
+lexical/token work and replay validated raw contributions.  A dirty lexical/token scan
+must keep actual work inside its predicted frontier when the partial-execution proof is
+authorized.  Native body counts are actual work only: restored semantic shards do not
+pretend to have executed CloneDetector in the current transaction.
+
+The =dryc_work_budget_smoke= adversary checks cold → hot → one-file dirty transitions,
+requires clean-oracle equality, and asserts that the dirty token/lexical work is smaller
+than the cold upper bound.
+
+* Durable/configurable history retention
+
+=.dryc/settings= may now contain:
+
+#+begin_example
+retain_transactions = 10
+#+end_example
+
+and the equivalent environment default is =DRYC_RETAIN_TRANSACTIONS=.  Precedence remains
+CLI > environment > project settings > built-in defaults.  =dryc config show --format
+json= reports both the effective value and its provenance.
+
+This setting is policy input, *not mutation authority*.  =dryc compact= can obtain its
+retention count from configuration, but it remains preview-only unless =--accept= is
+present.  An explicit =--retain N= still overrides configured policy.  Malformed history
+still refuses mutation.
+
+* Concurrent writers and POSIX commit durability
+
+On POSIX systems the project-intelligence visibility commit now has an explicit writer
+barrier:
+
+1. acquire =.dryc/intelligence-v1/writer.lock= with non-blocking =flock(LOCK_EX|LOCK_NB)=;
+2. re-read the committed current manifest and verify it is still the parent the scan
+   started from;
+3. fsync every immutable generation referenced by the candidate manifest and its
+   containing directory;
+4. write, fsync, rename, and directory-fsync the transaction manifest;
+5. write and fsync the candidate =current= pointer;
+6. atomically rename =current=; and
+7. fsync the intelligence directory after the visibility switch.
+
+A second writer that reaches commit while the lock is held fails closed.  A writer that
+computed against an older parent also fails closed after acquiring the lock if another
+writer committed first.  The OS releases =flock= on process death, so the existing hard
+crash adversary does not leave a permanent lock.
+
+The concurrent-writer smoke pauses one process while it holds the lock immediately
+before the current-pointer switch, proves a second writer is rejected, then proves the
+first transaction and a later normal transaction audit cleanly.
+
+=dryc doctor= and =dryc audit --format json= expose the compiled durability contract.
+The strong fsync/flock claim is POSIX-specific.  Windows keeps the previous rename-only
+behavior and must not be described as having parity yet.  Compaction/GC deletion may
+leak old immutable files if power is lost; that does not weaken current-transaction
+visibility because deletion is not the commit protocol.
+
+* Machine/state contracts
+
+#+begin_example
+release                       0.19.0
+scan                          dryc.scan.v14
+machine CLI                   dryc.cli.v4
+configuration                 dryc.configuration.v3
+project graph                 dryc.project-graph.v6
+incremental plan              dryc.incremental-plan.v6
+project transaction evidence  dryc.project-transaction.v5
+transaction audit             dryc.transaction-audit.v2
+transaction GC                dryc.transaction-gc.v2
+transaction compaction        dryc.transaction-compaction.v2
+analysis identity             dryc-analysis-schema-v16
+semantic shard                DRYC_SEMANTIC_SHARD_V4
+manifest wire format          DRYC_INTELLIGENCE_TRANSACTION_V2
+#+end_example
+
+The current graph store is =.dryc/graph-v6/=.  Readers retain migration support for
+older graph generations referenced by historical manifests.
+
+* Adversarial gates
+
+Cycle 19 retains all Cycle 18 gates and adds:
+
+- detector work-budget cold/hot/dirty regression with oracle equality;
+- configured retention policy/provenance and CLI override;
+- concurrent writer exclusion while the first process holds the commit lock;
+- post-contention audit and subsequent-write proof;
+- native SDK assertions for TU-level CloneDetector execution/replay and semantic support
+  slicing; and
+- the existing dependency-scanner constructor/options compatibility compilation.
+
+The portable package suite does not substitute for the native SDK matrix.  A host with
+no Clang development SDK must fail closed under =DRYC_REQUIRE_CLANG=ON=.
+
+* Cycle 20 target
+
+Next work should only narrow semantic work below the translation-unit boundary if the
+AST/support evidence can prove that boundary under real SDKs.  It should also add
+budget/fairness thresholds on larger repositories, make the concurrent/durability
+contract portable (especially Windows), and stress stale-parent/concurrent history
+maintenance.  Rewrite authority remains human-gated.

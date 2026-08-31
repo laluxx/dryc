@@ -1,0 +1,407 @@
+#+title: dryc command-line contract
+
+* Purpose
+
+The command line is a product surface and a machine protocol at the same time.
+It must be pleasant enough that a human reaches for =dryc= every day and explicit
+enough that an LLM never has to guess which analysis it just ran.
+
+Cycle 09 turns argument parsing/help into its own subsystem (=cli.hpp/.cpp=) and
+adopts three rules:
+
+1. Every public flag must change real behavior or a real presentation contract.
+2. Common help is short; exhaustive help is complete.
+3. Machine output records the effective analysis configuration that produced it.
+
+* Discoverability
+
+#+begin_src sh
+dryc --help
+dryc --help-all
+dryc help scan
+dryc scan --help
+dryc deps --help
+dryc impact --help
+#+end_src
+
+=-h=/=--help= is command-local.  =--help-all= is the exhaustive reference.
+Unknown options use edit-distance suggestions where a likely intended option is
+unambiguous enough to be useful.
+
+Example:
+
+#+begin_example
+dryc: unknown option '--bakend'; did you mean '--backend'? Run `dryc scan --help`.
+#+end_example
+
+Usage mistakes exit =2=.  Runtime/analysis failures remain =1=.  Contract/gate
+statuses have their own documented exit codes so a script or agent can distinguish
+"the command was invalid" from "the patch was judged and held".
+
+* Analysis controls
+
+#+begin_example
+--backend auto|clang|lexical
+-p, --compdb <file|dir>
+--cache / --no-cache
+--exclude <directory-name>          repeatable
+--record / --no-record
+#+end_example
+
+=--compdb= accepts either a =compile_commands.json= file or the directory that
+contains it.  =auto= remains the default backend; native Clang is preferred when
+available and usable.
+
+* Clone/retrieval controls
+
+#+begin_example
+--window-lines <n>                  default 8
+--min-nonblank-lines <n>            default 5
+--max-findings <n>                  default 50, presentation only
+--all-findings
+
+--token-index / --no-token-index
+--exact-only
+--token-gram <n>                    default 28
+--token-winnow <n>                  default 8
+--token-min-lines <n>               default 4
+--token-min-tokens <n>              default 32
+--token-max-frequency <n>           default 48
+--token-max-candidates <n>          default 2048
+#+end_example
+
+The presentation budget never changes the canonical finding graph or regression
+truth.  Token-index tuning changes advisory retrieval and therefore enters analysis
+identity.  Cache enablement is acceleration state and does not become evidence.
+
+* Output and terminal controls
+
+#+begin_example
+--format terminal|json|sarif
+--json                              compatibility alias
+-q, --quiet
+--color auto|always|never
+--animation auto|always|never
+--hyperlinks auto|always|never
+--width <columns>
+--plain
+
+--no-color                         compatibility alias
+--no-animate                       compatibility alias
+--no-hyperlinks                    compatibility alias
+#+end_example
+
+Terminal controls are deliberately separate.  A user can force a stable narrow
+layout, preserve OSC-8 navigation while disabling animation, or make output plain
+without changing analysis semantics.
+
+=--plain= currently means no color, no animation, and no hyperlinks.  It does not
+claim to alter analysis or textual encoding.
+
+* Dependency controls
+
+#+begin_example
+--include-system
+--max-deps <n>
+#+end_example
+
+System headers are hidden in human dependency views by default because they can
+swamp project topology.  They remain part of semantic dependency identity when the
+native backend observed them.
+
+* Authority and policy controls
+
+#+begin_example
+--strict
+--accept
+#+end_example
+
+=--strict= is for a compression contract: source growth is held in addition to
+verified clone-pressure growth.
+
+=--accept= is explicit ceremony for supervisor-owned baseline/mission acceptance.
+Non-interactive acceptance also requires the corresponding authority environment
+variable.
+
+* Machine reproducibility
+
+Cycle 09 records effective analysis settings in scan reports, finding evidence,
+agent briefs, dependency JSON, and impact JSON.
+
+The fields include:
+
+- requested backend;
+- cache policy;
+- token-index enablement;
+- exact-window parameters;
+- token retrieval parameters;
+- presentation budget;
+- explicit compilation-database override;
+- explicit source-directory exclusions.
+
+An agent must cite these settings when reproducing or comparing a finding.  It must
+not infer them from defaults printed by a possibly different installed version.
+
+* New project-graph surfaces
+
+** Dependencies
+
+#+begin_src sh
+dryc deps .
+dryc deps . --backend clang
+dryc deps . --include-system --max-deps 100
+dryc deps . --format json
+#+end_src
+
+=deps= is backed by compiler-observed preprocessor include edges when native Clang
+is active.  It is not an ad-hoc textual =#include= grep.
+
+** Impact
+
+#+begin_src sh
+dryc impact include/parser.h .
+dryc impact src/reader.c . --format json
+#+end_src
+
+=impact= maps a proposed file change to directly affected translation units and the
+functions/findings/call edges currently attached to that semantic surface.  It is a
+blast-radius query, not a whole-program change-impact proof.
+
+* Exit status
+
+#+begin_example
+0   command succeeded / contract holds
+1   runtime or analysis error
+2   CLI usage error
+3   guard rejected regression
+4   verification contract missing
+5   build/test verification failed
+6   combined gate held the patch
+8   mission gate held the patch
+#+end_example
+
+These meanings are part of the public automation contract and are tested.
+
+* Design references
+
+The CLI design follows established command-line conventions: focused per-command
+help, common options first, full-length flag names, useful examples, clean
+stdout/stderr separation, and meaningful non-zero exit statuses.  The project does
+not depend on a third-party CLI parser yet because the current parser is small and
+its behavior is tested directly; that decision can be revisited if completion/man
+page/config generation would materially benefit from a declarative option schema.
+
+* Cycle 10 — registry, configuration, and machine help
+
+Cycle 10 adds a public option registry.  Human exhaustive help, typo suggestions,
+shell completion, and the machine CLI manifest are generated from that registry.
+Parsing remains explicit and is regression-tested against the documented surface.
+
+New discovery surfaces:
+
+#+begin_src sh
+dryc --help-json
+dryc scan --help-json
+dryc completion bash
+dryc completion zsh
+dryc completion fish
+dryc completion powershell
+#+end_src
+
+=--help-json= emits the current =dryc.cli.v5=.  It exists specifically so an agent does not need
+to parse ANSI help output to discover commands, option spellings, descriptions,
+defaults, groups, precedence, or exit-status semantics.
+
+New project/configuration controls:
+
+#+begin_example
+--config <file>
+--no-config
+--memory
+--force
+--help-json
+#+end_example
+
+Project settings use =CLI > environment > project > defaults= precedence.  Use
+=dryc config show= to see the effective values and provenance.  See
+=docs/CONFIG.org=.
+
+The persisted reverse graph is exposed through =dryc graph=.  =dryc impact --memory=
+uses it only when graph freshness succeeds.  See =docs/GRAPH.org=.
+
+
+* Cycle 11 — executable scope, environment contract, and interactive controls
+
+Cycle 11 advances machine discovery to =dryc.cli.v2=.  Every option object includes
+its applicable commands and the parser enforces the same scope.  Accepted-but-ignored
+flags are usage errors.
+
+The manifest also exposes supported environment variables, command actions, value
+domains, precedence, and exit-status semantics.  Configuration environment metadata
+is shared with the real configuration loader so help cannot omit a working =DRYC_*=
+knob without a regression.
+
+Shell completions are now command-scoped rather than advertising every dryc option in
+every context.
+
+New user controls include =--unicode=/=--ascii=, =--ui inline|alternate=,
+=--call-depth=, and =--limit=.  See =docs/EXPLORER.org= and =docs/INCREMENTAL.org=.
+
+* Cycle 12 — make incrementality challengeable
+
+New command:
+
+#+begin_src sh
+  dryc oracle [path] [options]
+#+end_src
+
+It compares the configured/cached analysis with an independent clean recomputation.
+Terminal output is intentionally compact; machine output uses
+=dryc.incremental-oracle-run.v2=.
+
+New analysis controls:
+
+- =--verify-incremental= — attach the clean oracle to a normal scan;
+- =--oracle-warn= — report divergence without failing closed; diagnostic use only.
+
+Default behavior is fail-closed.  Oracle divergence uses exit status =9=.
+
+The same policy is available through project/environment configuration:
+
+#+begin_example
+  verify_incremental = false
+  oracle_fail_closed = true
+
+  DRYC_VERIFY_INCREMENTAL
+  DRYC_ORACLE_FAIL_CLOSED
+#+end_example
+
+Machine CLI discovery advances to =dryc.cli.v3= and scan JSON to =dryc.scan.v10=.
+The CLI smoke continues to fail if any public long option disappears from exhaustive
+help or if focused help cannot describe a public command.
+
+* Cycle 13 — canonical maintenance visibility
+
+=dryc oracle= now explicitly documents two different canonicalization paths:
+
+#+begin_example
+  optimized    transactional supported-finding maintenance
+  reference    independent global full fusion with disposable caches disabled
+#+end_example
+
+Machine oracle output is =dryc.incremental-oracle-run.v2=.  Normal scan JSON remains
+=dryc.scan.v10= and includes =canonical_maintenance= reuse/rebuild statistics.
+
+The command remains fail-closed on canonical divergence unless =--oracle-warn= is
+explicitly requested for diagnostics.
+
+* Cycle 14 — current machine schemas
+
+Cycle 14 does not add cosmetic switches.  Existing scan/oracle/status/graph commands
+expose the new transactional state through their current machine contracts:
+
+#+begin_example
+  scan                      dryc.scan.v10
+  oracle                    dryc.incremental-oracle-run.v3
+  graph                     dryc.project-graph.v2
+  status                    dryc.project-memory.v3
+#+end_example
+
+Retrieval/canonical transaction fields are evidence about what was reused/rebuilt;
+presentation limits remain excluded from analysis truth.
+
+* Cycle 15 — native capability provenance
+
+Cycle 15 does not change machine schemas.  =dryc doctor= now reports which supported
+Clang dependency-scanner service API was selected at build time: =constructor API= or
+=options API=.  If neither compile probe succeeds, the Clang AST backend may remain
+available while dependency-preflight reuse is reported unavailable.
+
+* Cycle 16 — transaction/reverse-support machine contracts
+
+#+begin_example
+scan       dryc.scan.v11
+changes    dryc.incremental-plan.v3
+graph      dryc.project-graph.v3
+status     dryc.project-memory.v4
+#+end_example
+
+Scan output carries immutable retrieval/canonical generation names and the committed
+project transaction when recording occurs.  Graph/status expose transaction generations,
+=changes= exposes affected detector support, and native parameter-flow JSON adds
+=model_completeness=.
+
+* Cycle 17 — detector execution and transaction-store commands
+
+Current machine contracts:
+
+#+begin_example
+scan       dryc.scan.v12
+changes    dryc.incremental-plan.v4
+graph      dryc.project-graph.v4
+status     dryc.project-memory.v4
+audit      dryc.transaction-audit.v1
+gc         dryc.transaction-gc.v1
+#+end_example
+
+=dryc audit [path]= validates the unified transaction pointer, every manifest, and every
+referenced immutable generation.  A malformed historical manifest withholds GC safety
+even when the current transaction itself remains usable.
+
+=dryc gc [path]= is a read-only preview.  =dryc gc [path] --accept= is the only form that
+may remove generation/evidence files, and it refuses mutation unless audit can prove
+reachability from all valid manifests.
+
+Scan JSON adds =detector_execution=.  =changes= carries both the next
+=affected_detector_support= prediction and =last_execution= evidence from the committed
+graph so callers do not have to infer execution from cache counters.
+
+* Cycle 18 — partial-execution and compaction contracts
+
+Current machine contracts:
+
+#+begin_example
+scan       dryc.scan.v13
+changes    dryc.incremental-plan.v5
+graph      dryc.project-graph.v5
+status     dryc.project-memory.v4
+audit      dryc.transaction-audit.v1
+gc         dryc.transaction-gc.v1
+compact    dryc.transaction-compaction.v1
+#+end_example
+
+=dryc compact [path] --retain <n>= is required to name an explicit history-retention
+policy.  Without =--accept= it is read-only.  With =--accept= it prunes historical
+manifest roots outside the newest N parent-linked transactions and then removes newly
+unreachable generations; malformed transaction history causes exit failure/refusal.
+
+Scan JSON =detector_execution= and =changes.last_execution= add
+=closure_authorized=, =partial_execution=, and =closure_fallback_reason=.  Native
+=parameter_flow= entries add =model_incompleteness_reasons=.
+
+* Cycle 20 — current machine contracts
+
+#+begin_example
+scan       dryc.scan.v15
+CLI        dryc.cli.v5
+changes    dryc.incremental-plan.v6
+graph      dryc.project-graph.v6
+status     dryc.project-memory.v4
+audit      dryc.transaction-audit.v2
+gc         dryc.transaction-gc.v2
+compact    dryc.transaction-compaction.v2
+config     dryc.configuration.v3
+#+end_example
+
+=compact= may obtain its retention count from =retain_transactions= project/environment
+configuration; =--retain N= remains the explicit CLI override and =--accept= remains
+required for mutation.  Scan/graph/change machine output carries predicted/actual
+lexical-key, token-pair, semantic-TU work plus actual native CloneDetector body work.
+=dryc doctor= and audit output expose the transaction durability mode compiled for the
+host.
+
+* Cycle 20 — Windows/PowerShell surface
+
+=dryc completion powershell= emits a native PowerShell argument-completer.  Windows CTest
+does not require Bash/PTY utilities; the stdlib portability smoke exercises transaction
+locking/crash recovery, audit, verification subprocesses, and completion.

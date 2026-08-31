@@ -1,0 +1,184 @@
+#+title: Evidence-carrying refactors
+
+* Principle
+
+#+begin_quote
+The agent proposes.  The verifier establishes evidence.  The user or trusted policy accepts or rejects.
+#+end_quote
+
+* Why not a theorem prover first
+
+Arbitrary C includes aliasing, undefined behavior, volatile accesses, preprocessing, concurrency, inline assembly, ABI constraints, manual lifetime, and implementation-defined behavior.  General equivalence is not a credible early promise.
+
+=dryc= therefore makes claims only as strong as the evidence it actually has.
+
+* Verification levels
+
+- =V0 observed= — candidate detected.
+- =V1 build= — declared build contract passed.
+- =V2 tests= — declared tests passed.
+- =V3 structural= — deterministic structural/refactoring preconditions additionally hold.
+- =V4 certified= — transformation belongs to a mechanically checked rewrite family whose preconditions were established.
+
+* Cycle-04 evidence
+
+=dryc verify= persists raw command evidence under =.dryc/evidence/<id>.json=.
+
+=dryc gate= additionally persists =.dryc/evidence/<id>.gate.json=, containing the regression decision plus verification evidence.  This allows a future audit to reconstruct the acceptance decision rather than merely replaying a green test result.
+
+Current evidence records command, exit status, duration, bounded output tail, root, time, and verification level.
+
+* Next evidence hardening
+
+A durable certificate should add:
+
+- base/result source-tree identity;
+- accepted baseline identity;
+- tool version/build identity;
+- compiler/toolchain versions;
+- compile-command identity;
+- target finding fingerprint;
+- changed files/functions;
+- diagnostics delta;
+- ABI/export delta where relevant;
+- sanitizer/dataflow checks;
+- source and clone-surface deltas;
+- final verification level.
+
+* Refactoring algebra
+
+An algebra may emerge later from repeated successful transformations such as =EXTRACT=, =MERGE=, =PARAMETERIZE=, =HOIST=, =INLINE=, =REDIRECT_CALLERS=, and =DELETE=.  It should be discovered from real C reductions and backed by explicit preconditions.  The project must not build a beautiful algebra and then force code through it.
+
+* Cycle 05 identity evidence
+
+Evidence is only meaningful if the analysis that produced it is identifiable.
+
+Cycle 05 adds source-tree identity, semantic compilation-command identity, and toolchain identity to persistent run state.  A changed analysis identity invalidates silent baseline comparison and requires explicit acceptance.
+
+The baseline ledger is tamper-evident workflow provenance, not a cryptographic security mechanism.  Stronger repository/CI signing can be layered later without changing the evidence model.
+
+* Cycle 06 — two token realities
+
+Macro-aware evidence records both the spelled source stream and the expanded compiler stream.
+
+This is important for proof-carrying refactoring:
+
+- a semantic observation may originate from expanded tokens;
+- a rewrite must ultimately identify safe spelled source;
+- the mapping between those views is evidence, not an implementation detail.
+
+Token-indexed near-miss matches are classified as retrieval evidence.  They may rank a candidate and provide potential-savings estimates, but they do not independently establish regression clone surface.  Stronger evidence can fuse into the same finding and promote the surface.
+
+New machine evidence schema: =dryc.finding-evidence.v1=.
+
+* Cycle 07 — evidence acquires memory and graph context
+
+Finding evidence schema is now =dryc.finding-evidence.v2=.
+
+The bundle can include recent lifecycle observations from the persistent finding journal and direct native call-graph edges related to semantic-role identities in the finding.
+
+The token cache is explicitly excluded from proof semantics.  A cache hit proves only that a previously checksummed normalized-token shard was reusable; it says nothing about clone equivalence or refactoring safety.
+
+Native semantic execution is now a conditional CTest requirement whenever LLVM/Clang development packages are available.  “Backend compiled in” is no longer considered sufficient native evidence.
+
+* Cycle 08 — mission evidence and bounded path facts
+
+Mission evidence adds a deterministic question above ordinary build/test evidence:
+
+#+begin_quote
+Did this exact patch satisfy the exact refactoring mission it was authorized to perform?
+#+end_quote
+
+=.dryc/evidence/<id>.mission.json= records the mission contract, current mission checks, deterministic verification result, and final green/held verdict.  Green is intentionally not synonymous with accepted.
+
+Finding evidence is now =dryc.finding-evidence.v3=.  Native semantic analysis can attach pointer-parameter precondition facts:
+
+- pointer-like parameter;
+- pointee whole pointee definitely overwritten on all CFG paths;
+- possible read before overwrite;
+- observed direct pointer escape;
+- =model_complete=, which must be true before a negative read/escape observation can be treated as a modeled precondition.
+
+Whole-pointee overwrite is intentionally narrower than “some field or array element was written”: Cycle 08 only promotes a direct whole dereference write to that fact.  These facts are evidence about narrow refactoring preconditions.  They are not a proof that two arbitrary C functions are equivalent.  Macro expansion, aliasing outside the modeled parameter, concurrency, volatile behavior, undefined behavior, interprocedural effects, and other unmodeled semantics remain claim boundaries.
+
+The evidence hierarchy therefore remains honest:
+
+#+begin_example
+V0 observation
+V1 build
+V2 tests
+V3 bounded structural/dataflow preconditions
+V4 future mechanically certified rewrite
+#+end_example
+
+A higher label may only be emitted for the facts the verifier actually established.
+
+
+* Cycle 12 — an oracle for the analyzer itself
+
+Evidence-carrying refactoring also requires evidence that dryc's own incremental
+shortcuts have not changed its conclusions.
+
+The Cycle 12 incremental oracle compares canonical finding graphs from two independent
+execution policies:
+
+1. normal configured analysis, allowed to reuse disposable contribution state;
+2. clean recomputation with disposable caches disabled.
+
+The resulting =dryc.incremental-oracle.v1= comparison records missing, extra, and
+changed findings plus a comparison fingerprint.  The focused
+=dryc.incremental-oracle-run.v1= envelope adds contribution reuse/rebuild statistics
+and the current change frontier.
+
+This is an *implementation-equivalence oracle for dryc*, not a theorem about the C
+program.  It should remain independent enough to catch future partial-update bugs.
+
+* Cycle 13 — evidence for the analyzer's canonical transaction
+
+Cycle 13 strengthens the analyzer-oracle boundary.  The optimized side may reuse a
+checksummed per-finding support snapshot, while the clean side deliberately invokes a
+separate global full-fusion reference implementation with disposable caches disabled.
+
+The oracle envelope is now =dryc.incremental-oracle-run.v2= and includes canonical
+maintenance statistics.  Persisted =dryc.run.v5= history records retained/rebuilt raw
+contributions, retained/rebuilt final findings, support invalidations, and a canonical
+transaction fingerprint.
+
+These fields are evidence about *how dryc maintained its own finding graph*.  They do
+not raise the semantic verification level of the C refactor itself.  A V2 test-backed
+refactor remains V2 merely because its analyzer transaction was independently checked.
+
+
+* Cycle 13 — verified physical surface keeps provenance
+
+Regression clone surface is now computed from raw strong-evidence contributions before
+canonical evidence fusion.  Advisory token locations may enrich and explain a
+multi-signal finding, but they do not inherit verified status merely because they were
+fused with an exact/AST/Clang-supported occurrence.
+
+This corrects a historical metric contamination.  It changes the numeric baseline and
+therefore participates in Cycle 13's analysis-identity bump; it does not represent a
+source-code cleanup.
+
+* Cycle 14 — retrieval and project-transaction evidence
+
+The indexed retrieval layer now reports its own transaction identity and explicit
+reuse/rebuild counts.  These numbers are evidence about acceleration behavior, not
+proof of semantic equivalence.  Canonical equality remains challenged by the
+independent clean/full-fusion oracle.
+
+Recorded project-graph commits additionally emit =dryc.project-transaction.v1= under
+=.dryc/transactions-v1=.  The transaction ties source-tree identity, retrieval
+transaction, canonical-support transaction, and committed immutable graph generation
+together so later tools/agents can explain *what dryc retained and what it rebuilt*.
+
+* Cycle 16 — one transaction evidence chain
+
+Recorded scans emit =dryc.project-transaction.v2= under =transactions-v2= and bind that
+record to immutable retrieval/canonical/graph generations through a checksummed
+=project-intelligence-transaction.v1= manifest.  Hard crash injection at every staging
+boundary is release evidence for fail-closed process-crash visibility.
+
+Native parameter-flow evidence now carries =model_completeness=.  Iteration-limit or
+unsupported-operation states are partial and cannot masquerade as complete negative
+facts.

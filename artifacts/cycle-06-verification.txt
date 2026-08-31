@@ -1,0 +1,21 @@
+dryc Cycle 06 verification
+date: 2026-08-17
+
+GCC Release warnings-as-errors: PASS
+CTest GCC: 2/2 PASS
+clang++ Release warnings-as-errors: PASS
+CTest clang: 2/2 PASS
+Clang Debug ASan+UBSan: PASS
+CTest sanitizer: 2/2 PASS
+Monads sanitizer stress scan: PASS
+benchmark smoke: PASS
+scan JSON parse: PASS
+SARIF JSON parse: PASS
+finding evidence JSON parse: PASS
+agent brief JSON parse: PASS
+shell syntax: PASS
+Markdown docs: 0
+native LibTooling local configure status: 2 (expected unavailable on this host)
+
+Native configure output:
+dryc: llvm-config was not found; install LLVM/Clang development packages

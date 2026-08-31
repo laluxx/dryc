@@ -1,0 +1,92 @@
+dryc Cycle 20 engineering verification
+======================================
+Release: 0.20.0
+Scope: first-class Windows core runtime, portable durable transaction commits,
+       PowerShell completion, and native Windows CI gates.
+
+Local strict build host
+-----------------------
+Host runtime reported by dryc doctor: linux
+Compiler: GNU C++ 14.2.0
+Builds: Debug and Release, C++20, DRYC_ENABLE_CLANG=OFF,
+        DRYC_WARNINGS_AS_ERRORS=ON
+Result: both builds completed successfully.
+
+Portable Debug gates: 16/16 passed
+Portable Release gates: 16/16 passed
+-----------------------------------------
+01 dryc_tests
+02 dryc_windows_portability_smoke
+03 dryc_benchmark_smoke
+04 dryc_cli_smoke
+05 dryc_explorer_smoke
+06 dryc_incremental_oracle_smoke
+07 dryc_differential_retrieval_smoke
+08 dryc_transaction_recovery_smoke
+09 dryc_detector_replay_smoke
+10 dryc_partial_detector_smoke
+11 dryc_transaction_audit_gc_smoke
+12 dryc_transaction_compaction_smoke
+13 dryc_clang_deps_compat_smoke
+14 dryc_work_budget_smoke
+15 dryc_retention_policy_smoke
+16 dryc_transaction_concurrency_smoke
+
+Cycle 20 Windows-specific engineering evidence
+----------------------------------------------
+- The previous Windows no-op writer/sync implementation is removed.
+- _WIN32 transaction commits use CreateFileW + non-blocking exclusive LockFileEx,
+  stale-parent revalidation, FlushFileBuffers, and
+  MoveFileExW(MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH).
+- Scan, GC mutation, and compaction mutation share IntelligenceWriteLock.
+- The cross-platform Windows portability smoke covers:
+  * project directory with spaces;
+  * non-ASCII source filename (cafe with U+00E9);
+  * cold and hot lexical scans;
+  * hard process death before current-pointer visibility;
+  * concurrent scan writer exclusion;
+  * concurrent compact --accept exclusion under the same writer lock;
+  * post-contention transaction audit;
+  * verification subprocess execution; and
+  * PowerShell completion output.
+- Terminal/platform code has explicit Win32 _isatty/GetConsoleScreenBufferInfo/
+  UTF-8/virtual-terminal paths.
+- Explorer has a native _getch + Win32 arrow-key path; POSIX termios/select is
+  preprocessor-isolated.
+- Verification uses _popen/_pclose + cmd.exe-compatible cd /d on Windows.
+- Cache/transaction temporary paths touched in this cycle are composed as native
+  std::filesystem::path values rather than string + ".tmp" path construction.
+- dryc.cli.v5 exposes powershell in completion actions.
+- .github/workflows/windows.yml is a windows-2022 matrix for both MSVC and
+  clang-cl, with warnings-as-errors, native CTest, doctor evidence, and a
+  PowerShell scriptblock parse of generated completion.
+
+Local Windows/native-SDK limitation
+-----------------------------------
+This packaging host does not provide a Windows kernel or Windows SDK, so no
+Windows .exe was executed locally and no such claim is made here. The source
+archive contains the native Windows MSVC + clang-cl CI gate described above.
+An attempted external Windows cross-toolchain fetch could not run because the
+packaging environment blocks outbound binary/network access.
+
+The optional LibTooling backend is also not locally available. A separate
+DRYC_REQUIRE_CLANG=ON configure was run and correctly failed closed with:
+  dryc: DRYC_REQUIRE_CLANG=ON but LLVM/Clang development packages were not found
+The maintained native Clang matrix continues to own LibTooling runtime proof.
+
+Release-visible contracts
+-------------------------
+dryc 0.20.0
+dryc.scan.v14
+dryc.cli.v5
+dryc.configuration.v3
+dryc.project-graph.v6
+dryc.incremental-plan.v6
+dryc.project-transaction.v5
+dryc.transaction-audit.v2
+dryc.transaction-gc.v2
+dryc.transaction-compaction.v2
+dryc-analysis-schema-v16
+
+Package verification is recorded separately after a clean source-only archive is
+created and rebuilt from a fresh extraction.

@@ -1,0 +1,24 @@
+#+title: dryc Evaluation Corpus
+
+* Purpose
+
+This directory is a small adversarial development corpus, not a benchmark claim.
+Every detector change must be exercised against positives and negatives before
+larger public benchmarks are used.
+
+* Fixture classes
+
+- =type2-positive/= — identifier-renamed syntactic clones.
+- =near-miss/= — a mostly shared implementation with a localized literal change.
+- =adversarial-negative/= — similar C vocabulary and signatures but different responsibilities.
+- =macro/= — repeated source whose compiler-expanded form depends on macros.
+
+* Benchmark discipline
+
+BigCloneBench may be used for Type-1/2/3 experiments, but dryc does not use it as
+semantic-equivalence ground truth.  Semantic / duplicated-knowledge evaluation
+must use independently justified positive and negative pairs and distribution-
+shifted/adversarial cases.
+
+Metrics are reported per detector tier.  A high recall number for token or AST
+clone retrieval must never be relabeled as proof of safe refactorability.

@@ -1,0 +1,231 @@
+#+title: dryc agent protocol
+
+* Goal
+
+An agent does not receive “make this codebase DRY.”  It receives one bounded reduction mission.
+
+#+begin_src sh
+dryc brief 12 ./project --json
+#+end_src
+
+The brief provides a stable target, allowed files, ordered work, hard rules, regression context, and stop conditions.
+
+* Required loop
+
+#+begin_example
+SCAN
+  ↓
+INSPECT ONE TARGET
+  ↓
+BRIEF / MACHINE CONTRACT
+  ↓
+STATE THE DUPLICATED RESPONSIBILITY
+  ↓
+EDIT THE MINIMUM ALLOWED SURFACE
+  ↓
+DRYC GATE --STRICT
+  ↓
+ACCEPTED EVIDENCE / HOLD
+#+end_example
+
+The agent must not replace the final gate with prose such as “all tests pass.”
+
+* The agent does not grade itself
+
+The agent may reason, explain intent, and report uncertainty.  Those statements are not verification evidence.
+
+=dryc gate --strict= independently checks source/clone regression and the project verification contract.  A passing test suite cannot excuse increased duplication during a compression mission.
+
+* Agent discipline
+
+The agent must not:
+
+- update the accepted baseline to make its own patch pass;
+- edit unrelated files unless the brief expands the allowed surface;
+- weaken project tests/build commands;
+- delete verification state;
+- claim Type-II/AST similarity proves semantic equivalence;
+- rationalize a held gate without surfacing the reason to the user.
+
+Future policy enforcement will make more of these constraints mechanical rather than conversational.
+
+* Cycle 05 authority rules
+
+An agent is never baseline authority.
+
+- Never run =dryc baseline=.
+- Never edit =.dryc/baseline.json= or =.dryc/baseline-ledger.log=.
+- Treat an analysis-identity change as a stop condition, not permission to reset state.
+- Finish a compression mission with =dryc gate --strict=.
+- If the gate holds because analysis identity or baseline provenance is invalid, stop and report that fact.
+
+Agent briefs now carry the accepted baseline run ID, current source-tree identity, and analysis identity so an orchestrator can pin a mission to the state under which it was issued.
+
+* Cycle 06 — evidence before action
+
+Agent brief schema is =dryc.agent-brief.v3=.
+
+An agent can request:
+
+#+begin_src sh
+dryc evidence <id> .
+dryc brief <id> . --json
+dryc sarif .
+#+end_src
+
+The finding evidence bundle is the preferred bounded context for an LLM.  It contains source fragments, finding/correspondence identity, evidence kinds, signals, risks, baseline relationship, and macro/token provenance when available.
+
+Agents must distinguish:
+
+- advisory retrieval evidence (for example token-indexed near misses);
+- verified regression evidence (exact/AST/Type-II or fused stronger signals);
+- semantic-equivalence proof (not implied by either category).
+
+The agent still never updates its own accepted baseline.
+
+* Cycle 07 — agents can inspect project memory
+
+New machine/human surfaces:
+
+#+begin_src sh
+dryc status . --json
+dryc trace <id> . --json
+dryc evidence <id> .
+#+end_src
+
+A Cycle-07 evidence bundle (=dryc.finding-evidence.v2=) includes recent lifecycle history and, for native semantic findings, relevant direct call-graph context.
+
+Agent rule additions:
+
+- cache reuse is not evidence and must never be cited as proof of correctness;
+- do not delete =.dryc/findings-v1=, run history, evidence, or baseline state to make a mission simpler;
+- a finding that changes fingerprint but retains unique correspondence is an =updated= responsibility and deserves re-inspection;
+- =trace= is context, not permission to expand scope;
+- when native semantic tests fail, stop rather than silently rerunning lexical-only mode.
+
+* Cycle 08 — mandatory mission protocol
+
+A compression agent should no longer edit directly from a brief.  The intended protocol is:
+
+#+begin_src sh
+dryc brief ID . --json
+dryc mission start ID .
+# inspect and edit only the authorized files
+dryc mission status .
+dryc mission gate .
+#+end_src
+
+When =mission gate= is green, the agent *stops*.  It must not run =mission accept= and must never run =baseline=.
+
+Supervisor acceptance is a separate authority operation:
+
+#+begin_src sh
+DRYC_ALLOW_MISSION_ACCEPT=1 dryc mission accept . --accept
+#+end_src
+
+The environment variable is ceremony/authority plumbing, not a security sandbox.  Its purpose is to keep the agent's normal instruction surface from containing the acceptance capability.
+
+A mission holds when any of these occur:
+
+- files outside the authorized target surface changed;
+- protected dryc configuration/baseline state changed;
+- accepted baseline authority changed;
+- source LOC or verified clone pressure grew under the compression contract;
+- a new verified finding appeared;
+- the target did not improve;
+- configured build/tests failed;
+- analysis identity changed.
+
+A successful gate writes a one-time green marker bound to the complete project manifest.  Editing after green invalidates the approval.  The agent must run the gate again; it may not argue that the later edit was “small” or inside scope.
+
+
+* Cycle 09 — agents must carry analysis configuration and impact context
+
+Agent brief schema is now =dryc.agent-brief.v5=.  The brief includes the effective
+analysis settings that produced the target.  Finding evidence, dependency output,
+and impact output expose the same analysis context.
+
+Before proposing mission scope expansion, an agent should query:
+
+#+begin_src sh
+dryc deps . --format json
+dryc impact path/to/header.h . --format json
+#+end_src
+
+These are evidence for blast radius, not authority to widen a mission.  If =impact=
+shows that a safe canonical helper requires another file, the agent stops and asks a
+supervisor to create/authorize a mission with the required surface.
+
+Agents should prefer explicit flags in reproducible automation and preserve the
+=result.analysis_settings= object in logs.  They must not assume defaults from a
+newer/older dryc binary are equivalent to the settings that produced an earlier
+finding.
+
+CLI usage errors exit =2=.  Guard/gate/mission holds use their dedicated status
+codes, so an orchestrator must distinguish invalid invocation from a valid negative
+verdict.
+
+* Cycle 10 — machine-discoverable CLI and impact suggestions
+
+Agents may discover the supported public interface without scraping terminal help:
+
+#+begin_src sh
+dryc --help-json
+dryc scan --help-json
+#+end_src
+
+The current =dryc.cli.v5= manifest describes commands, usage, option spellings/groups,
+defaults, precedence, oracle controls, and exit-status meanings.
+
+Before requesting a wider mission, an agent may inspect the current graph and impact
+surface:
+
+#+begin_src sh
+dryc graph . --format json
+dryc impact include/parser.h . --memory --format json
+#+end_src
+
+Mission =suggested_files= are advisory only.  They are *not* authorized files.  If a
+safe refactor requires one of them, stop and ask the supervisor for a newly scoped
+mission.
+
+Never modify =.dryc/settings= or =.dryc/config= during an active mission in order to
+change the verdict.
+
+
+* Cycle 11 — agents can inspect the affected subgraph before acting
+
+Agents should use =dryc changes --format json= after source edits to understand the
+known recomputation frontier, and =dryc query ... --format json= to navigate project
+memory without scraping terminal UI.
+
+Cycle 11 introduced command-scoped =dryc.cli.v2=; the current =dryc.cli.v5= preserves
+that contract and adds the oracle surface.  An agent should treat an option absent from
+the focused command manifest as unsupported
+rather than attempting it experimentally.
+
+A change-frontier suggestion never widens mission authority.  Mission =allowed_files=
+and supervisor acceptance remain the authoritative boundary.
+
+* Cycle 12 — agents can challenge dryc's own cache
+
+An agent performing a high-risk compression mission may run:
+
+#+begin_src sh
+  dryc scan . --verify-incremental --format json
+#+end_src
+
+or the focused check:
+
+#+begin_src sh
+  dryc oracle . --format json
+#+end_src
+
+A passing result means the current cached/contribution path agrees with a clean
+recomputation under dryc's current canonical finding comparator.  It is *not* a proof
+that the proposed refactor is semantically equivalent C; build/tests, mission scope,
+baseline integrity, regression policy, and stronger native evidence remain separate
+acceptance dimensions.
+
+Agents must not use =--oracle-warn= as a way to turn a divergence into acceptance.
+The option exists for investigation only.

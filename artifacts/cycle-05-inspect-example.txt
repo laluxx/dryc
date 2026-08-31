@@ -1,0 +1,10 @@
+dryc / inspect 244
+
+◆  lexically normalized structure  ·  LEXICAL  ·  86% confidence
+−8 LOC potential  ·  2 occurrences
+evidence   LEXICAL
+identity   59eb0722d4934d4d  ↔  11bdea012c4f7129
+
+The final canonical finding is inspectable even though the default scan only
+shows the first 50 findings. In a terminal, dryc loads the implicated source
+with context and renders two occurrences side-by-side when width permits.

@@ -1,0 +1,70 @@
+
+dryc  /  semantic source compression for C
+
+Make C codebases smaller without making them mean less.
+Observe duplication, preserve evidence, supervise refactors, and stop regressions.
+
+workflow
+  ● scan ━━━━━ ● inspect ━━━━━ ● mission ━━━━━ ◆ gate
+    observe        understand        constrain        prove
+
+usage:  dryc <command> [path] [options]
+        dryc help <command>
+
+◆ CORE WORKFLOW
+  scan                map clone pressure and ranked reduction opportunities
+  inspect <id>        compare the actual source behind one finding
+  brief <id>          produce a bounded mission brief for an LLM
+  evidence <id>       emit the finding evidence bundle
+  mission ...         supervise one authorized refactor end-to-end
+  gate                require build/tests + regression policy
+
+◆ PROJECT MEMORY
+  status              show cache/history/baseline/mission memory
+  trace <id>          show one finding across runs
+  deps                show the compiler-observed TU/header dependency graph
+  impact <file>       show the semantic blast radius of changing a file
+  graph               inspect the persisted reverse semantic graph
+  changes             map current edits onto the semantic recomputation frontier
+  query               query files, symbols, calls, dependencies, and findings
+  explore             open the interactive project-memory inspector
+  baseline            accept a supervisor-owned reference state
+  guard               check source/clone pressure against accepted history
+
+◆ INTERCHANGE & SETUP
+  sarif               export SARIF 2.1.0
+  init                discover a project verification contract
+  verify              run configured build/test evidence
+  config              show/init project settings and precedence
+  completion          generate bash/zsh/fish completion
+  doctor              show terminal + native-Clang capabilities
+
+◆ COMMON OPTIONS
+  -h, --help                      Show focused help for the selected command
+  --help-all                      Show the exhaustive reference
+  --help-json                     Emit the machine-readable CLI contract
+  -V, --version                   Print version and build identity
+  --backend <mode>                Analysis backend: auto | clang | lexical  [auto]
+  -p, --compdb <file|dir>         Explicit compile_commands.json or its directory  [auto-detect]
+  --cache / --no-cache            Use or bypass disposable analysis caches  [cache]
+  --exclude <name>                Ignore a directory name; repeatable
+  --record / --no-record          Persist or suppress scan run/finding/project-graph history  [record on scan]
+  --format <mode>                 Output: terminal | json | sarif where supported  [terminal]
+  -q, --quiet                     Suppress non-essential human scan output
+
+◆ EXAMPLES
+  $ dryc scan .
+  $ dryc inspect 1 .
+  $ dryc mission start 1 . --format json
+  $ dryc mission gate . --format json
+  $ dryc gate . --strict
+  $ dryc graph . --format json
+  $ dryc impact include/parser.h . --memory
+  $ dryc config show . --format json
+  $ dryc completion zsh > ~/.zfunc/_dryc
+  $ dryc scan . --backend clang --compdb build --max-findings 20
+
+◆ DISCOVER
+  human  dryc <command> --help   | dryc --help-all
+  agent  dryc <command> --help-json
+

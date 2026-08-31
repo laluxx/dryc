@@ -1,0 +1,90 @@
+#+title: Cycle 02 — semantic spine and terminal rewrite
+
+* Goal
+
+Turn =dryc= from a lexical clone program into a product with a semantic backend boundary, while rebuilding the terminal as an actual visual instrument.
+
+* Analysis architecture
+
+Cycle 02 introduces =AnalysisBackend= and =BackendPreference=.
+
+#+begin_example
+auto     use Clang AST when compiled in, otherwise lexical fallback
+clang    require the native Clang backend or fail explicitly
+lexical  force deterministic lexical analysis
+#+end_example
+
+Native Clang support is compiled only when LLVM and Clang CMake packages are found.  The semantic branch uses LibTooling and records typed function facts rather than source strings.
+
+* Semantic facts
+
+The model now has:
+
+- function name;
+- canonical function type;
+- source path and line span;
+- structural fingerprint;
+- statement-node count;
+- macro-boundary flag;
+- translation-unit count;
+- compilation-database provenance.
+
+AST structural clones are grouped by typed fingerprints and assigned separate confidence from lexical findings.
+
+* Project model
+
+=compile_commands.json= is discovered from:
+
+- the target directory;
+- common build directories;
+- parent directories.
+
+The machine report records which compilation database was observed.
+
+* Terminal redesign
+
+The renderer now owns a retained scan scene.  It uses one live cursor region during analysis and replaces it with the final report instead of leaving phase spam behind on an interactive terminal.
+
+The final view has four information layers:
+
+1. source-to-surface flow ribbon;
+2. candidate-surface and signal metrics;
+3. source-topology density map with ranked anchors;
+4. ranked reduction graph with navigable source locations.
+
+Non-TTY output remains linear and deterministic.  JSON remains unaffected by terminal rendering.
+
+* Evidence foundation
+
+Cycle 02 adds verification levels and evidence-bundle data types but does not yet claim to verify refactors.
+
+#+begin_example
+V0 observed
+V1 build
+V2 tests
+V3 structural
+V4 certified
+#+end_example
+
+These names describe strength of evidence, not marketing labels.
+
+* Verification performed for the packaged cycle
+
+- configured with CMake/Ninja;
+- built with strict warnings promoted to errors;
+- all shipped tests passed;
+- Monads =reader.c= and =wisp.c= smoke scan completed using the lexical backend;
+- =dryc doctor= correctly reported that native Clang development packages were unavailable in the packaging environment.
+
+* Known limitations
+
+- the native Clang branch could not be linked or executed in the packaging environment;
+- AST fingerprints are function-level and not CFG-aware;
+- preprocessor modeling is not complete;
+- evidence bundles are not yet serialized;
+- no agent or edit engine exists;
+- lexical candidate savings remain heuristic.
+
+* Next
+
+Cycle 03 should focus on typed normalization, CFG shape, duplicated-knowledge detection, persisted evidence, and execution hardening of the native Clang backend.

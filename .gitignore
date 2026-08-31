@@ -1,0 +1,6 @@
+/build/
+/.cache/
+*.tar
+*.tar.gz
+
+/.dryc/

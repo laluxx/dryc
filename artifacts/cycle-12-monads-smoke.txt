@@ -1,0 +1,42 @@
+Cycle 12 Monads oracle stress
+============================
+
+Corpus
+  wisp.c + reader.c
+  24,388 LOC
+  1,815 canonical findings
+  2,590 verified clone-surface LOC
+  17,718 advisory reduction-potential LOC
+  163,968 normalized tokens
+  163,914 k-grams
+  36,552 selected anchors
+
+Cold oracle
+  equal=true
+  window cache: 0 hit / 2 miss / 2 write
+  token cache:  0 hit / 2 miss
+  cold elapsed=1.15 rss_kb=35176
+  fingerprint=6e8202e8c8796814
+
+Hot oracle
+  equal=true
+  window cache: 2 hit / 0 miss / 0 write
+  token cache:  2 hit / 0 miss
+  hot elapsed=1.06 rss_kb=35296
+  fingerprint=6e8202e8c8796814
+
+After persisting project graph and editing wisp.c
+  equal=true
+  source_changes=1
+  affected_findings=1151
+  planned_reusable_findings=664
+  window cache: 1 hit / 1 miss / 1 write
+  token cache:  1 hit / 1 miss
+  mutation elapsed=1.07 rss_kb=35712
+  fingerprint=6e8202e8c8796814
+
+ASan + UBSan oracle
+  equal=true
+  findings=1815
+  verified_clone_surface=2590
+  fingerprint=6e8202e8c8796814

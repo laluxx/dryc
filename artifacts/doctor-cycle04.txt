@@ -1,0 +1,9 @@
+
+dryc  /  doctor
+
+○ terminal     non-interactive
+○ truecolor    disabled
+○ hyperlinks   disabled
+○ clang AST    native Clang LibTooling not found at build time
+  width        100 columns
+

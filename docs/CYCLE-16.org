@@ -1,0 +1,148 @@
+#+title: dryc Cycle 16 — One project-intelligence transaction
+
+* Purpose
+
+Cycle 15 fixed the real Clang dependency-scanner SDK mismatch.  Cycle 16 returns to
+the architectural boundary that was deferred: retrieval, canonical support, project
+graph, and transaction evidence must describe one committed project state rather than
+independently mutable =current.idx= files.
+
+Release version: =0.16.0=.
+
+* Path-stable retrieval
+
+Token candidate identity advances to =token-index-v9= / =token-maximal-v5=.  Durable
+candidate identity uses normalized source paths rather than scan-local numeric file
+indexes.  Add/remove/rename therefore invalidates work involving the changed path
+without renumbering unrelated candidates.
+
+=scripts/differential-retrieval-smoke.sh= now challenges ordinary edits, source-file
+addition, removal, rename, high-frequency suppression-boundary changes, and corrupt
+retrieval state against the independent clean oracle.
+
+* Reverse detector support
+
+Canonicalization emits =DetectorContributionSupport= records containing stable support
+identity, clone kind, normalized source paths, and semantic roles.  Project graph v3
+persists these records.  =dryc changes= / =dryc.incremental-plan.v3= maps the changed
+source/TU/symbol frontier back into affected detector-support identities.
+
+This is planning evidence.  Cycle 16 does not yet use the reverse-support set as blanket
+permission to skip detector execution; clean/global fusion remains the truth oracle.
+
+* Unified immutable generations
+
+Recorded scans stage:
+
+#+begin_example
+.dryc/cache/retrieval-v2/<fingerprint>.idx
+.dryc/cache/canonical-v8/<fingerprint>.idx
+.dryc/graph-v3/<generation>.idx
+.dryc/transactions-v2/<transaction-id>.json
+.dryc/intelligence-v1/<transaction-id>.txn
+.dryc/intelligence-v1/current
+#+end_example
+
+The checksummed =intelligence-v1= manifest binds source-tree and analysis fingerprints
+to the retrieval, canonical, graph, and evidence generations.  Only the final atomic
+=current= pointer replacement makes a recorded transaction visible.
+
+Before a unified manifest exists, legacy =retrieval-v1/current.idx= and
+=canonical-v7/current.idx= remain compatibility/no-record acceleration paths.  A
+=no-record= scan never advances the unified transaction pointer.
+
+* Fail-closed generation installation
+
+A transaction cannot reference a generation merely because a write was attempted.
+Retrieval and canonical generation write failures abort.  Existing corrupt
+retrieval/canonical generations are rejected and rebuilt.  Existing graph generations
+are checksum/parse validated and repaired before they can be committed again.
+
+This release tests process-crash visibility.  It does not claim power-loss durability;
+there is not yet an fsync protocol for every data/directory boundary.
+
+* Crash adversary
+
+=scripts/transaction-recovery-smoke.sh= injects hard process death (=exit 86=) at:
+
+- after retrieval generation;
+- after canonical generation;
+- after graph generation;
+- after transaction evidence;
+- after manifest generation;
+- before the current-pointer switch;
+- after the current-pointer switch.
+
+Every pre-switch death must leave the old transaction as the only visible state and it
+must correctly become stale against the source mutation.  A post-switch death exposes
+the new fresh transaction.  A normal rerun after every injected crash must recover
+without manual cleanup.
+
+Fault points are logical commit boundaries even on hot/idempotent generation reuse.
+
+* Graph v3 / memory v4
+
+=dryc.project-graph.v3= persists detector support and exposes reverse file→support
+coverage.  Graph status carries the current transaction ID and selected retrieval,
+canonical, and graph generations.
+
+=dryc.project-memory.v4= adds canonical-generation count, unified manifest count, and
+current transaction identity.  Terminal =status= and =graph= surface the same state.
+
+* Explorer transaction view
+
+The retained explorer renders a compact transaction line from persisted evidence:
+transaction/generation plus dirty support and retained/rebuilt canonical work.  It does
+not invent a UI-only transaction model.
+
+* Explicit native model completeness
+
+=ParameterFlowFact= gains =model_completeness=:
+
+- =not-applicable=;
+- =complete=;
+- =partial-unmodeled-operations=;
+- =partial-fixed-point-limit=.
+
+A CFG propagation run that reaches its iteration ceiling while still changing can no
+longer report =model_complete=true=.  Native tests require complete modeled cases to say
+=complete= and incomplete cases to say =partial-*=.
+
+* Machine contracts
+
+#+begin_example
+dryc                         0.16.0
+dryc.scan                    v11
+dryc.project-graph           v3
+dryc.incremental-plan        v3
+dryc.project-memory          v4
+dryc.project-transaction     v2
+dryc-analysis-schema         v13
+token-index identity         v9
+#+end_example
+
+* Release evidence
+
+Portable release gates include unit invariants, benchmark smoke, CLI smoke, explorer
+pseudo-TTY smoke, incremental clean-oracle transitions, differential retrieval with
+add/remove/rename, hard transaction crash recovery, and synthetic compilation of both
+Clang dependency-scanner API generations.
+
+The packaging host has no LLVM/Clang development SDK, so native runtime claims remain a
+separate CI/real-SDK responsibility.
+
+* Deliberate non-claims
+
+- Reverse support plans partial detector work; it is not yet a universal partial
+  detector executor.
+- Unreachable immutable generations are retained; automatic GC is not implemented.
+- Process death is tested; full power-loss durability is not claimed.
+- Native completeness is bounded evidence, not whole-program semantic proof.
+- Unsupervised rewriting remains unauthorized.
+
+* Cycle 17 boundary
+
+Next: execute detector-specific work from reverse support under the clean oracle, add
+transaction audit/reconciliation and safe orphan-generation GC, expose predicted vs
+actual transaction cost, deepen named native incompleteness states, and broaden the
+real-C/native release corpus before increasing rewrite authority.

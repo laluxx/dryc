@@ -1,0 +1,14 @@
+{
+  "schema":"dryc.incremental-oracle-run.v1",
+  "root":"/tmp/dryc12-monads-release",
+  "checked":true,
+  "equal":true,
+  "comparison_fingerprint":"6e8202e8c8796814",
+  "missing":0,
+  "extra":0,
+  "changed":0,
+  "finding_count":1815,
+  "verified_clone_surface":2590,
+  "contributions":{"window_cache_hits":0,"window_cache_misses":2,"window_cache_writes":2,"token_cache_hits":0,"token_cache_misses":2,"semantic_tus_reused":0,"semantic_tus_reparsed":0},
+  "frontier":{"graph_available":false,"source_changes":0,"affected_findings":0,"planned_reusable_findings":0}
+}

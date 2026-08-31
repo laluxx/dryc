@@ -1,0 +1,31 @@
+dryc Cycle 08 Monads fallback stress
+=====================================
+
+files: 2
+lines: 24388
+bytes: 1038238
+findings_total: 1815
+clusters_shown: 50
+duplicate_surface_lines: 2590
+candidate_removable_lines: 17718
+
+first token index:
+  tokens: 163968
+  grams: 163914
+  anchors: 36552
+  cache_hits: 0
+  cache_misses: 2
+  cache_writes: 2
+
+second token index:
+  tokens: 163968
+  grams: 163914
+  anchors: 36552
+  cache_hits: 2
+  cache_misses: 0
+  cache_writes: 0
+
+measured release samples:
+  first:  elapsed ~0.64 s, RSS ~30.8 MB
+  second: elapsed ~0.64 s, RSS ~28.8 MB
+  ASan+UBSan full-corpus scan: PASS

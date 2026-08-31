@@ -1,0 +1,25 @@
+Cycle 07 Monads stress corpus
+============================
+
+Corpus:
+  reader.c  10,938 LOC
+  wisp.c    13,450 LOC
+  total     24,388 LOC
+
+Cold scan:
+elapsed=0.55 rss_kb=30644
+  cache hits=0 misses=2 writes=2
+  findings=1,815
+  verified clone-surface=2,590 LOC
+  advisory candidate potential=17,718 LOC
+
+Warm scan:
+elapsed=0.61 rss_kb=28720
+  cache hits=2 misses=0 writes=0
+  findings=1,815
+  verified clone-surface=2,590 LOC
+  advisory candidate potential=17,718 LOC
+
+ASan+UBSan scan: PASS
+Persisted state reload: PASS
+JSON parse: PASS

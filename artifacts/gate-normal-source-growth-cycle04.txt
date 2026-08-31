@@ -1,0 +1,12 @@
+
+dryc  /  gate
+
+◆ ACCEPT  patch contract
+
+  ├─ ● build/tests  V2 tests
+  ├─ ● source  +2 LOC
+  ╰─ ● clone surface  0 LOC
+
+The patch satisfies the compression policy and project checks.
+evidence  20260817T135248-430856Z
+

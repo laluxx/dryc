@@ -1,0 +1,63 @@
+dryc Cycle 18 verification
+Date: 2026-08-20
+Release: 0.18.0
+
+Implemented release boundary
+- dirty lexical/indexed-token reverse-support closure execution
+- unaffected raw contribution replay + affected contribution rebuild
+- lexical grouping restricted to frontier/previously-affected keys
+- 3-location -> 2-location clone-removal adversary under clean oracle
+- project graph v5 execution-authorization provenance
+- incremental-plan v5 partial-execution provenance
+- manifest V2 parent transaction links with V1 backward readability
+- preview-first `dryc compact --retain N`; mutation requires --accept
+- malformed-history compaction refusal and current-root preservation
+- project transaction evidence v4
+- semantic shard V4 named parameter-flow incompleteness reasons
+- native pointer-arithmetic reason assertion in the SDK-only native test
+
+Strict Debug build
+  cmake -S . -B build-cycle18 -DCMAKE_BUILD_TYPE=Debug -DDRYC_WARNINGS_AS_ERRORS=ON
+  cmake --build build-cycle18 -j2
+
+Portable Debug gates: 12/12 passed (run in bounded groups)
+  dryc_tests
+  dryc_benchmark_smoke
+  dryc_cli_smoke
+  dryc_explorer_smoke
+  dryc_incremental_oracle_smoke
+  dryc_differential_retrieval_smoke
+  dryc_transaction_recovery_smoke
+  dryc_detector_replay_smoke
+  dryc_partial_detector_smoke
+  dryc_transaction_audit_gc_smoke
+  dryc_transaction_compaction_smoke
+  dryc_clang_deps_compat_smoke
+
+Strict Release build
+  cmake -S . -B build-release-cycle18 -DCMAKE_BUILD_TYPE=Release -DDRYC_WARNINGS_AS_ERRORS=ON
+  cmake --build build-release-cycle18 -j2
+
+Portable Release gates: 12/12 passed (run in bounded groups)
+  tests 1-6: all passed
+  tests 7-8: all passed
+  tests 9-12: all passed
+
+Machine-contract probe
+  dryc.scan.v13
+  dryc.project-graph.v5
+  dryc.incremental-plan.v5
+  DRYC_INTELLIGENCE_TRANSACTION_V2
+  dryc.project-transaction.v4
+  dryc.transaction-compaction.v1
+
+Native SDK gate on this packaging host
+  cmake -S . -B build-native-probe -DCMAKE_BUILD_TYPE=Release \
+    -DDRYC_REQUIRE_CLANG=ON -DDRYC_WARNINGS_AS_ERRORS=ON
+  result: expected fail-closed configuration error
+  reason: LLVM/Clang development packages were not found
+
+Therefore this host does NOT claim a real LibTooling/CloneDetector runtime verification.
+The maintained native SDK matrix remains authoritative for native tests, including the
+new exact pointer-arithmetic incompleteness-reason assertion.  The portable dependency-
+scanner compatibility smoke compiled both supported service API shapes successfully.

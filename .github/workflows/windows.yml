@@ -1,0 +1,40 @@
+name: windows
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  windows-portability:
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: [msvc, clang-cl]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Complete MSVC suite
+        if: matrix.toolchain == 'msvc'
+        shell: pwsh
+        run: >-
+          python test.py --clean --build-dir build-msvc
+          --cmake-arg=-DDRYC_ENABLE_CLANG=OFF
+      - name: Complete clang-cl suite
+        if: matrix.toolchain == 'clang-cl'
+        shell: pwsh
+        run: >-
+          python test.py --clean --build-dir build-clangcl --generator Ninja
+          --cmake-arg=-DDRYC_ENABLE_CLANG=OFF
+          --cmake-arg=-DCMAKE_C_COMPILER=clang-cl
+          --cmake-arg=-DCMAKE_CXX_COMPILER=clang-cl
+      - name: Doctor + PowerShell completion evidence
+        shell: pwsh
+        run: |
+          $build = if ('${{ matrix.toolchain }}' -eq 'msvc') { 'build-msvc' } else { 'build-clangcl' }
+          $dryc = if (Test-Path ".\$build\Release\dryc.exe") { ".\$build\Release\dryc.exe" } else { ".\$build\dryc.exe" }
+          & $dryc doctor --ascii
+          $script = & $dryc completion powershell
+          [scriptblock]::Create(($script -join "`n")) | Out-Null

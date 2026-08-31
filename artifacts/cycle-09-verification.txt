@@ -1,0 +1,67 @@
+Cycle 09 verification
+=====================
+Date: 2026-08-18
+Version: 0.9.0
+
+GCC release
+-----------
+Compiler: g++ 14.2.0
+Configuration: Release, DRYC_ENABLE_CLANG=OFF, DRYC_WARNINGS_AS_ERRORS=ON
+Warnings: -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror
+CTest: 3/3 PASS
+
+Clang release
+-------------
+Compiler: clang++ 17.0.0
+Configuration: Release, DRYC_ENABLE_CLANG=OFF, DRYC_WARNINGS_AS_ERRORS=ON
+Warnings: -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror
+CTest: 3/3 PASS
+
+Sanitizers
+----------
+Compiler: clang++ 17.0.0
+Configuration: Debug, AddressSanitizer + UndefinedBehaviorSanitizer
+CTest: 3/3 PASS
+Monads reader/wisp stress: PASS
+
+CLI contract
+------------
+Focused help for every public command: PASS
+All accepted long flags present in --help-all: PASS
+Unknown flag suggestion: PASS
+Usage error exit status 2: PASS
+Version: dryc 0.9.0
+
+Machine schemas
+---------------
+dryc.scan.v5: parse PASS
+dryc.agent-brief.v5: parse PASS
+dryc.finding-evidence.v4: parse PASS
+dryc.dependencies.v1: parse PASS
+dryc.impact.v1: parse PASS
+SARIF 2.1.0: parse PASS
+Effective analysis settings present: PASS
+
+Monads fallback stress
+----------------------
+Corpus: wisp.c + reader.c
+LOC: 24,388
+Canonical findings: 1,815
+Verified clone-surface LOC: 2,590
+Advisory candidate potential LOC: 17,718
+Elapsed sample: 0.56 s
+Peak RSS sample: 30,748 KiB
+No record/cache used for stress scan.
+
+Native Clang
+------------
+Packaging host: LLVM/Clang development CMake packages unavailable.
+DRYC_REQUIRE_CLANG=ON: configure fails explicitly (PASS: no silent fallback).
+Native Cycle-09 runtime test is therefore NOT claimed here.
+User LLVM SDK machine must run dryc_native_tests; native configuration should expose 4 CTests total.
+
+Repository hygiene
+------------------
+Shell script syntax: PASS
+Markdown documentation files: 0
+Source .dryc directories: 0

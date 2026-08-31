@@ -1,0 +1,36 @@
+#+title: Cycle 01 — product skeleton
+
+* Goal
+
+Make =dryc= real enough to run, judge, and iterate without prematurely freezing the clone algorithm.
+
+* Shipped
+
+- C++20 project split into analysis, model/report, and terminal subsystems.
+- TTY-aware truecolor and Unicode renderer.
+- Visual scan pipeline.
+- =.c= / =.h= tree discovery.
+- Exact lexical clone windows.
+- Identifier/literal-normalized clone windows.
+- Local overlap collapse.
+- Ranking and rough removable-LOC estimate.
+- JSON output.
+- =scan=, =inspect=, and =doctor=.
+- Automated tests.
+- Smoke test against supplied Monads =reader.c= and =wisp.c= sources.
+
+* What Cycle 01 taught us
+
+The baseline detector was useful precisely because it failed in visible ways.  Sliding windows can inflate savings unless nearby overlapping regions are collapsed.  The initial terminal output was also far below the desired aesthetic and information-density bar.
+
+* Intentionally not shipped
+
+- Clang AST integration;
+- semantic-equivalence claims;
+- automatic edits;
+- LLM integration;
+- build/test discovery;
+- persistent history;
+- proof or evidence certificates.
+
+The detector was explicitly considered replaceable scaffolding.

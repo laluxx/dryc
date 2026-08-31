@@ -1,0 +1,71 @@
+dryc Cycle 19 verification
+==========================
+
+Release: 0.19.0
+Packaging host: Linux / GNU C++ 14.2.0 / CMake 3.x
+Native LLVM/Clang SDK on packaging host: absent
+
+Portable Debug strict gate
+--------------------------
+Configure: cmake -S . -B build-c19 -DCMAKE_BUILD_TYPE=Debug -DDRYC_WARNINGS_AS_ERRORS=ON
+Build:     cmake --build build-c19 -j2
+Tests:     15/15 passed
+
+Portable Release strict gate
+----------------------------
+Configure: cmake -S . -B build-release-c19 -DCMAKE_BUILD_TYPE=Release -DDRYC_WARNINGS_AS_ERRORS=ON
+Build:     cmake --build build-release-c19 -j2
+Tests:     15/15 passed
+
+Cycle 19 portable adversaries included in that matrix:
+- dryc_work_budget_smoke: cold/hot/dirty predicted-vs-actual work plus clean-oracle equality
+- dryc_retention_policy_smoke: project retention policy, provenance, CLI override, explicit mutation
+- dryc_transaction_concurrency_smoke: POSIX writer-lock contention, fail-closed second writer, audit/recovery
+
+Retained prior adversaries include hard process-crash recovery, differential retrieval,
+detector replay, dirty reverse-support execution, audit/GC, history compaction, explorer,
+CLI, benchmark, and both dependency-scanner compatibility API shapes.
+
+Native-required gate on this host
+---------------------------------
+Command:
+  cmake -S . -B build-native-required-c19 -DCMAKE_BUILD_TYPE=Release \
+    -DDRYC_REQUIRE_CLANG=ON -DDRYC_WARNINGS_AS_ERRORS=ON
+Result: expected fail-closed configure failure (exit 1):
+  dryc: DRYC_REQUIRE_CLANG=ON but LLVM/Clang development packages were not found
+
+Therefore this record does NOT claim a real native LibTooling/CloneDetector runtime
+result on the packaging host. The maintained .github/workflows/native-clang.yml matrix
+(Clang 18, 22, 23) builds tests/native_tests.cpp, whose Cycle 19 assertions require:
+- cold CloneDetector execution in both TUs;
+- zero native body submissions on fully reused semantic shards;
+- one executed/one replayed TU after a private-header edit; and
+- end-to-end semantic_support_sliced=true on the dirty native scan.
+
+Transaction durability evidence
+-------------------------------
+dryc doctor --ascii reports on this host:
+  txn commit   POSIX flock + fsync(file,parent-directory) commit barrier
+
+The tested commit implementation additionally revalidates the transaction parent under
+the writer lock, fsyncs referenced immutable generations and the manifest, atomically
+switches current, and fsyncs the intelligence directory. This is a POSIX claim; Windows
+does not claim parity in Cycle 19.
+
+Machine contracts
+-----------------
+dryc.scan.v14
+dryc.cli.v4
+dryc.configuration.v3
+dryc.project-graph.v6
+dryc.incremental-plan.v6
+dryc.project-transaction.v5
+dryc.transaction-audit.v2
+dryc.transaction-gc.v2
+dryc.transaction-compaction.v2
+dryc-analysis-schema-v16
+DRYC_SEMANTIC_SHARD_V4
+DRYC_INTELLIGENCE_TRANSACTION_V2
+
+Final package-from-tarball verification is recorded separately after the archive is
+created and rebuilt from a clean extraction.

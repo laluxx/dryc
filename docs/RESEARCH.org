@@ -1,0 +1,653 @@
+#+title: dryc research notes
+#+subtitle: Prior art, standards, and decisions that shape the implementation
+
+* Purpose
+
+=dryc= is not allowed to become a collection of locally clever heuristics.  Each major subsystem should be grounded in strong prior art, measured against appropriate benchmarks, and explicit about the strength of its claims.
+
+This file records research that materially changes the design.
+
+* Clone detection
+
+** Clang CloneDetector
+
+Clang already ships =clang::CloneDetector= in =clang/Analysis/CloneDetection.h=.  It analyzes executable statement bodies and supports constraints for Type-II clone hashing/verification, minimum complexity, largest-clone filtering, group size, and variable-use patterns.
+
+Design consequence:
+
+- Native Clang builds of =dryc= should use Clang's clone machinery as a serious signal rather than reimplementing Type-II detection from scratch.
+- =dryc= still needs its own cross-translation-unit persistent fingerprints, ranking, duplicated-knowledge layer, and product model.
+- AST nodes must not be retained after their translation unit's =ASTContext= dies; durable facts are copied into =dryc='s semantic index.
+
+Reference:
+- https://clang.llvm.org/doxygen/CloneDetection_8h.html
+
+** NiCad
+
+NiCad demonstrates the value of language-aware extraction, pretty-print normalization, filtering, and near-miss comparison.  An important lesson is that normalization can remain lightweight while still being structurally informed.
+
+Design consequence:
+
+=dryc= should keep a cheap normalization/indexing tier even after the AST engine becomes strong.  Cheap candidate generation should reduce the search space before expensive semantic reasoning.
+
+Reference:
+- Roy and Cordy, /NICAD: Accurate Detection of Near-Miss Intentional Clones Using Flexible Pretty-Printing and Code Normalization/, ICPC 2008.
+
+** SourcererCC
+
+SourcererCC shows that token-based near-miss clone detection can scale by using an inverted index and filtering rather than pairwise comparison across all blocks.
+
+Design consequence:
+
+The current Cycle-01 sliding-window implementation is scaffolding, not the scalable architecture.  A production lexical tier should move toward indexed candidate retrieval and avoid O(n²) block comparisons.
+
+Reference:
+- Sajnani et al., /SourcererCC: Scaling Code Clone Detection to Big Code/, ICSE 2016 / arXiv:1512.06448.
+
+* Evaluation discipline
+
+Clone detection must be evaluated on precision, recall, runtime, and scalability.  Benchmark selection must match the claim being made.
+
+A 2025 study by Krinke and Ragkhitwetsagul reports severe label problems when BigCloneBench is used as ground truth for semantic/Type-IV similarity.  BigCloneBench remains useful for the syntactic and near-miss clone regimes it was designed for, but =dryc= must not use it to make inflated semantic-equivalence claims.
+
+Design consequence:
+
+- Type-I/II/III evaluation: established clone benchmarks plus real C projects.
+- Semantic duplicated-knowledge evaluation: a separately curated C benchmark with human review, executable behavior where possible, and mutation/adversarial negatives.
+- Agent-refactor evaluation: behavior-preservation, build/test evidence, source reduction, duplicate reduction, and human usefulness.
+
+References:
+- Svajlenko and Roy, /A Survey on the Evaluation of Clone Detection Performance and Benchmarking/, 2020.
+- Krinke and Ragkhitwetsagul, /How the Misuse of a Dataset Harmed Semantic Clone Detection/, 2025.
+
+* Clang as semantic substrate
+
+Clang's documentation recommends LibTooling for standalone refactoring tools that need full control of the AST.  =compile_commands.json= exists specifically so tools can replay the actual command line for each translation unit independently of the build system.
+
+Design consequence:
+
+- C++ remains the implementation language for the semantic core.
+- The compilation database is first-class input, not optional metadata.
+- A fixed =-std=c17= fallback is only for small/simple projects and must be visibly reported as degraded provenance.
+
+References:
+- https://clang.llvm.org/docs/Tooling.html
+- https://clang.llvm.org/docs/LibTooling.html
+- https://clang.llvm.org/docs/JSONCompilationDatabase.html
+
+* Rewriting
+
+Clang Transformer provides declarative rewrite rules composed from AST matchers, ranges, stencils, and edits.  Clang's refactoring engine provides additional source transformation primitives.
+
+Design consequence:
+
+When =dryc= begins performing edits, it should prefer structured rewrite primitives over hand-splicing source text.  The eventual refactoring algebra should be able to wrap/describe these concrete transformations rather than replace them with an invented source editor.
+
+References:
+- https://clang.llvm.org/docs/ClangTransformerTutorial.html
+- https://clang.llvm.org/docs/RefactoringEngine.html
+
+* Evidence and dataflow
+
+Clang's flow-sensitive analysis framework runs over CFGs and lattices and is explicitly intended to prove facts needed by refactorings and bug finders.  It provides a path toward verifying preconditions such as writes-before-reads, escape behavior, and other local semantic constraints.
+
+Design consequence:
+
+Flow-sensitive analyses should be introduced for specific refactoring preconditions, not as a generic promise to prove all C programs equivalent.
+
+Reference:
+- https://clang.llvm.org/docs/DataFlowAnalysisIntro.html
+
+Alive2 performs translation validation for LLVM transformations and is UB-aware, but its documented limitations include lack of support for inter-procedural transformations.
+
+Design consequence:
+
+Alive2 is a possible future high-strength evidence source for carefully bounded, intra-procedural transformations after lowering to LLVM IR.  It is not the universal correctness oracle for =dryc=.
+
+Reference:
+- https://github.com/AliveToolkit/alive2
+
+* Baselines and interoperability
+
+SARIF 2.1.0 defines result baseline states =new=, =unchanged=, =updated=, and =absent=, with fingerprints/partial fingerprints used to identify logically corresponding results across runs.
+
+Design consequence:
+
+=dryc= adopts the same baseline vocabulary internally.  Cycle 03 introduces persistent candidate fingerprints and run comparison.  A future SARIF exporter can therefore map =dryc= findings without inventing another incompatible concept of result history.
+
+Reference:
+- OASIS SARIF 2.1.0, sections 3.27.16–3.27.24.
+- https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/sarif-v2.1.0-os.html
+
+* LLM use
+
+The LLM is a bounded refactoring worker, not the source of truth.
+
+The deterministic system must provide:
+
+- one target at a time;
+- stable target fingerprint;
+- exact allowed source surface;
+- ordered execution steps;
+- invariants;
+- stop conditions;
+- machine-readable current/baseline deltas;
+- non-zero exit status on contract failure;
+- evidence produced outside the model.
+
+Cycle 03's =dryc brief= and =dryc guard= are the first executable form of this contract.
+
+* Cycle 04 additions
+
+** Native Type-II ordering
+
+Clang's own static-analyzer =CloneChecker= composes =RecursiveCloneTypeIIHashConstraint=, minimum group/complexity constraints, =RecursiveCloneTypeIIVerifyConstraint=, and =OnlyLargestCloneConstraint=, then applies =MatchingVariablePatternConstraint=.  =dryc= mirrors that precedent.
+
+The header explicitly notes that the hash constraint may collide and that the slower verification constraint should be used to eliminate those collisions.
+
+Design consequence:
+
+- Native Type-II is a strong syntactic clone signal.
+- Hash agreement alone is never surfaced as verified identity.
+- Variable-use compatibility is part of the signal bundle.
+- None of this is called semantic equivalence.
+
+References:
+- https://clang.llvm.org/doxygen/CloneDetection_8h_source.html
+- https://clang.llvm.org/doxygen/CloneChecker_8cpp_source.html
+
+** CFG facts and refactoring preconditions
+
+=clang::CFG::buildCFG= constructs a CFG from a declaration/body/AST context.  Clang's data-flow documentation describes propagating facts over CFG edges using lattices and explicitly frames the technique as useful for refactoring and bug-finding preconditions.
+
+Design consequence:
+
+Cycle 04 records CFG shape as a similarity signal.  Future cycles may use flow-sensitive analyses to establish specific safety preconditions; a similar CFG is not itself proof of equivalent behavior.
+
+References:
+- https://clang.llvm.org/doxygen/classclang_1_1CFG.html
+- https://clang.llvm.org/docs/DataFlowAnalysisIntro.html
+
+** Preprocessor provenance
+
+=PPCallbacks::MacroExpands= is the native callback for observing macro invocations.
+
+Design consequence:
+
+Macro involvement is explicit provenance/risk information.  =dryc= must not normalize macro-generated and ordinary source into indistinguishable evidence.
+
+Reference:
+- https://clang.llvm.org/doxygen/classclang_1_1PPCallbacks.html
+
+** Terminal interaction research
+
+OpenAI Codex exposes configurable alternate-screen behavior and an inline mode that preserves terminal scrollback.  Its current terminal code explicitly manages entering/leaving the alternate screen and restores terminal state around external programs.
+
+FTXUI provides separate screen, DOM/layout, and interactive component layers for C++, including keyboard/mouse interaction and animation.
+
+Design consequence:
+
+=dryc= will not equate “modern” with “fullscreen.”  The default must preserve terminal-native scrollback/copy/scriptability.  FTXUI remains a candidate for a future interactive inspector, not a dependency added for cosmetic reasons.
+
+References:
+- https://github.com/openai/codex/blob/main/codex-rs/core/config.schema.json
+- https://github.com/openai/codex/blob/main/codex-rs/tui/src/tui.rs
+- https://github.com/ArthurSonzogni/FTXUI
+
+* Cycle 05 — identity, tokens, and translation-unit truth
+
+** Clang USRs
+
+Clang exposes =clang::index::generateUSRForDecl= to generate a Unified Symbol Resolution identifier for declarations.  Cycle 05 uses the USR as input to dryc's compact symbol identity rather than relying on source positions.
+
+- https://clang.llvm.org/doxygen/namespaceclang_1_1index.html
+- https://clang.llvm.org/doxygen/USRGeneration_8h.html
+
+The current Clang tree places the public declarations under =clang/UnifiedSymbolResolution/USRGeneration.h=; dryc retains an older =clang/Index/USRGeneration.h= include fallback.
+
+** Spelled versus expanded tokens
+
+=clang::syntax::TokenBuffer= deliberately carries two views: tokens spelled in source and tokens produced after preprocessing, with mapping operations between them.  This is a stronger future substrate for macro-aware clone identity and rewrite safety than a boolean =touches_macro= flag.
+
+- https://clang.llvm.org/doxygen/classclang_1_1syntax_1_1TokenBuffer.html
+- https://clang.llvm.org/doxygen/Tokens_8h_source.html
+
+Cycle 05 records this design choice but does not integrate TokenBuffer yet.
+
+** Compilation databases are semantic tool input
+
+Clang's JSON Compilation Database exists so tools can replay the actual compilation command for each translation unit.  =arguments= is preferred by the specification because it avoids shell unescaping ambiguity.
+
+- https://clang.llvm.org/docs/JSONCompilationDatabase.html
+- https://clang.llvm.org/docs/LibTooling.html
+
+Therefore dryc's native analysis identity hashes parsed compile commands, not raw JSON file bytes.
+
+** CloneDetector verification remains necessary
+
+Clang documents =RecursiveCloneTypeIIHashConstraint= as a fast partitioning step whose hashes can collide and recommends later =RecursiveCloneTypeIIVerifyConstraint= for detailed verification.
+
+- https://clang.llvm.org/doxygen/CloneDetection_8h_source.html
+
+This reinforces dryc's rule that no single hash is semantic evidence.
+
+* Cycle 06 research — macro/token truth
+
+** Clang syntax TokenBuffer
+
+Clang's syntax token layer explicitly distinguishes tokens spelled in source from the expanded token stream after preprocessing and exposes mappings/macro expansions between them.  =dryc= therefore models both streams instead of asking one token fingerprint to serve incompatible purposes.
+
+Design consequence:
+
+- spelled identity answers what source text a human/rewriter can address;
+- expanded identity answers what semantic analysis actually consumed;
+- macro-expansion mapping is evidence in its own right;
+- macro provenance remains a rewrite-risk signal until source/spelling mappings prove an edit target is safe.
+
+The current Clang docs also contain limitations/FIXMEs around some macro-argument mappings.  =dryc= must preserve that uncertainty rather than claim perfect provenance.
+
+Reference:
+- https://clang.llvm.org/doxygen/classclang_1_1syntax_1_1TokenBuffer.html
+
+** Winnowing and inverted retrieval
+
+The Cycle-06 lexical tier uses the local-fingerprinting/winnowing idea to select deterministic representatives from overlapping normalized token k-grams, then uses an inverted index to retrieve repeated anchors.  This follows the broad scalable pattern established by local document fingerprinting and indexed clone detectors such as SourcererCC.
+
+Design consequence:
+
+Retrieval is deliberately separated from verification.  A cheap token-index match is a reason to inspect/verify a region, not a proof that an agent should be punished for introducing semantic duplication.
+
+References:
+- Schleimer, Wilkerson, Aiken, /Winnowing: Local Algorithms for Document Fingerprinting/, SIGMOD 2003.
+- Sajnani et al., /SourcererCC: Scaling Code Clone Detection to Big Code/, ICSE 2016.
+
+** SARIF interoperability
+
+SARIF 2.1.0 has baseline states =new=, =unchanged=, =updated=, and =absent=, plus result fingerprints/partial fingerprints and related locations.
+
+Design consequence:
+
+=dryc= exports these concepts for ecosystem interoperability, but SARIF does not replace the richer internal finding/evidence identity.
+
+Reference:
+- OASIS Static Analysis Results Interchange Format (SARIF) Version 2.1.0.
+
+** Semantic benchmark caution
+
+Cycle 06 strengthens the evaluation rule: semantic/duplicated-knowledge claims require independently justified semantic ground truth and distribution-shift/adversarial evaluation.  BigCloneBench remains useful in its intended syntactic/near-miss regimes but must not be treated as universal semantic-equivalence truth.
+
+A second line of recent work reports that semantic clone detectors can rely on shortcut signals and degrade on distribution-shifted transformations.  =dryc= should therefore include mutation/adversarial families that preserve or alter semantics independently of surface similarity.
+
+* Cycle 07 research — persistent intelligence
+
+** clangd background-index shards
+
+clangd exposes a =BackgroundIndexStorage= abstraction with explicit shard load/store operations.  Its disk-backed implementation stores project shards under a project-root cache directory.  This is a useful precedent for incremental code intelligence that can rebuild individual stale shards rather than making one database file the unit of truth.
+
+Design consequence:
+
+=dryc= begins persistence with content-addressed token shards.  Cache is disposable acceleration state; baselines, runs, evidence, and finding journals are historical state.  Future semantic shards should include source, compile-command, toolchain, and analysis-schema identity in their invalidation key.
+
+References:
+- https://clang.llvm.org/extra/doxygen/classclang_1_1clangd_1_1BackgroundIndexStorage.html
+- https://clang.llvm.org/extra/doxygen/BackgroundIndexStorage_8cpp_source.html
+
+** Flow-sensitive evidence should prove facts, not rename counters
+
+Clang's dataflow introduction describes propagation over CFG edges to prove facts over all relevant paths and explicitly uses refactoring examples involving overwrite-before-read and pointer escape.
+
+Design consequence:
+
+Cycle 07 does not label assignment/global-reference counters as alias or escape proof.  Stronger V3 preconditions will use path-sensitive analyses when they are introduced.
+
+Reference:
+- https://clang.llvm.org/docs/DataFlowAnalysisIntro.html
+
+** TokenBuffer remains the semantic-cache constraint
+
+=syntax::TokenBuffer= maintains both spelled and expanded token streams and mapping operations between them.
+
+Design consequence:
+
+A future persistent semantic shard must preserve compiler-expanded identity and source-spelled editability/provenance together.  Caching only an AST hash is insufficient for safe rewrite evidence around macros.
+
+Reference:
+- https://clang.llvm.org/doxygen/classclang_1_1syntax_1_1TokenBuffer.html
+
+* Cycle 08 research — mission-aware incrementality and bounded dataflow
+
+** clangd as an incrementality precedent
+
+clangd's background index persists project shards through a storage abstraction and uses file/content digests to decide what needs re-indexing.  The lesson for =dryc= is not to copy clangd's exact format; it is that incremental compiler intelligence should be shardable and invalidated from semantic inputs rather than presentation state.
+
+Cycle 08 therefore introduces per-translation-unit semantic shards keyed from source identity, the actual compile command for that TU, Clang toolchain identity, dryc semantic schema, and tracked-header identity.
+
+Current header invalidation is intentionally conservative.  A main-file digest alone is unsound because included headers can change AST/CFG/type/macro meaning without changing the =.c= file.  Precise include dependency shards are deferred until the dependency graph itself is persistent and tested.
+
+References:
+- https://clang.llvm.org/extra/doxygen/classclang_1_1clangd_1_1BackgroundIndexStorage.html
+- https://clang.llvm.org/extra/doxygen/BackgroundIndex_8cpp_source.html
+
+** CFG/dataflow facts as refactoring preconditions
+
+Clang's dataflow documentation frames analysis as facts propagated over CFG paths and uses output-parameter refactoring as a motivating example: proving overwrite/read/escape properties can establish whether a particular transformation is legal.
+
+Cycle 08 implements a deliberately small native analysis over Clang CFG blocks for pointer parameters.  The must fact is “whole pointee definitely written”; possible read-before-whole-write and observed escape are may facts.  The model also carries a completeness bit: unclassified direct pointer uses degrade the fact rather than letting absence of recognition masquerade as proof.  Member-only writes do not count as complete pointee overwrite.  This is the beginning of V3 precondition evidence, not semantic equivalence checking.
+
+References:
+- https://clang.llvm.org/docs/DataFlowAnalysisIntro.html
+- https://clang.llvm.org/doxygen/classclang_1_1CFG.html
+- https://clang.llvm.org/doxygen/classclang_1_1CFGBlock.html
+
+** Rewriting remains later
+
+Clang Transformer remains the preferred future substrate for AST-selected structured edits.  Cycle 08 still deliberately does not give the agent an automatic rewrite knife.  Mission authority, semantic identity, evidence, and native runtime validation must be trustworthy first.
+
+Reference:
+- https://clang.llvm.org/docs/ClangTransformerTutorial.html
+
+
+** Dependency precision for Cycle 09
+
+Clang already exposes a dependency-scanning service/tooling layer.  =DependencyScanningService= owns shared scanning state, while =tooling::DependencyScanningTool= can produce dependency-file information for an individual compile command.  The dependency scanner also has a directives-only optimized mode.
+
+Design consequence:
+
+Cycle 09 should investigate using Clang's dependency scanning substrate (or equivalently authoritative compiler-produced dependency data) instead of inventing an ad-hoc =#include= parser.  The goal is a persistent TU -> header dependency graph whose digests make semantic-shard invalidation precise while remaining faithful to the actual compile command and preprocessor.
+
+References:
+- https://clang.llvm.org/doxygen/classclang_1_1dependencies_1_1DependencyScanningService.html
+- https://clang.llvm.org/doxygen/classclang_1_1tooling_1_1DependencyScanningTool.html
+
+* Cycle 09 research — CLI legibility and compiler-observed dependencies
+
+** CLI help is part of the API
+
+The Command Line Interface Guidelines recommend focused =-h=/=--help= on commands,
+common options early, full-length flag names, useful examples, stdout for primary
+machine output, stderr for diagnostics, and meaningful non-zero exit statuses.
+
+Design consequence:
+
+Cycle 09 separates concise command help from exhaustive =--help-all=, gives common
+knobs descriptive long names, documents compatibility aliases instead of hiding
+them, provides typo suggestions, and tests exit status =2= for usage mistakes.
+
+Reference:
+- https://clig.dev/
+
+** Compilation commands remain translation-unit truth
+
+Clang's JSON Compilation Database records the working directory, main file, and
+actual command/arguments required to replay each translation unit.  The specification
+prefers the =arguments= representation because it avoids shell-unescaping ambiguity.
+
+Design consequence:
+
+=dryc --compdb= is a first-class CLI control and effective analysis settings record
+its explicit override.  Dependency/impact semantics are tied to the same TU command
+used for semantic analysis.
+
+References:
+- https://clang.llvm.org/docs/JSONCompilationDatabase.html
+- https://clang.llvm.org/docs/LibTooling.html
+
+** Compiler-observed include edges
+
+=PPCallbacks::InclusionDirective= is invoked when include/import directives are
+processed and supplies the resolved file entry plus source-manager file
+characteristic.  Cycle 09 uses those callbacks to persist TU -> dependency edges
+instead of parsing =#include= text itself.
+
+Reference:
+- https://clang.llvm.org/doxygen/classclang_1_1PPCallbacks.html
+
+** Dedicated dependency scanning is the scaling path
+
+Clang exposes =DependencyScanningService= with shared scanning state and
+=DependencyScanningTool= for per-command dependency discovery.  The service supports
+an optimized =DependencyDirectivesScan= mode as well as canonical preprocessing.
+
+Design consequence:
+
+Cycle 09 does not claim this integration yet.  Future large-project incrementality
+should evaluate the dependency-scanning service as a way to refresh dependency
+identity before paying for full AST/CFG parsing.
+
+References:
+- https://clang.llvm.org/doxygen/classclang_1_1dependencies_1_1DependencyScanningService.html
+- https://clang.llvm.org/doxygen/classclang_1_1tooling_1_1DependencyScanningTool.html
+
+* Cycle 10 research — persistent reverse relationships and CLI provenance
+
+** clangd background indexing as a graph/persistence precedent
+
+clangd's background index maintains persistent project indexing and relationship
+information rather than treating each editor query as a fresh whole-project parse.
+Its storage architecture is shardable and its index supports relationship queries.
+
+Design consequence:
+
+=dryc= persists a project graph containing source, symbol/call, dependency, and
+finding relationships.  The exact format is dryc-specific; the borrowed principle is
+that reusable project intelligence should have durable identities and reverse edges
+without making cache the source of truth.
+
+References:
+- https://clang.llvm.org/extra/doxygen/BackgroundIndex_8cpp_source.html
+- https://clang.llvm.org/extra/doxygen/classclang_1_1clangd_1_1BackgroundIndexStorage.html
+
+** Clang dependency scanning remains the fast invalidation path
+
+=DependencyScanningService= provides shared dependency-scanning state and
+=DependencyScanningTool= provides per-command discovery.  It remains the preferred
+future substrate for refreshing dependency identities more cheaply than full AST
+construction.
+
+Cycle 10 does not claim this integration yet; the persisted graph currently records
+dependency edges supplied by semantic preprocessing.
+
+References:
+- https://clang.llvm.org/doxygen/classclang_1_1dependencies_1_1DependencyScanningService.html
+- https://clang.llvm.org/doxygen/classclang_1_1tooling_1_1DependencyScanningTool.html
+
+** Configuration provenance
+
+clangd demonstrates a practical model where project/user configuration can be
+combined with explicit precedence.  dryc does not copy clangd's configuration syntax;
+it borrows the broader lesson that effective configuration and its provenance should
+be inspectable.
+
+Design consequence:
+
+=dryc config show= reports =CLI > environment > project > defaults= resolution and
+machine reports carry configuration-source metadata.
+
+Reference:
+- https://clangd.llvm.org/config
+
+** Declarative CLI metadata
+
+LLVM's CommandLine library demonstrates the value of registered option metadata for
+categories, aliases, and generated help/introspection.
+
+Design consequence:
+
+Cycle 10 introduces dryc's own small public option registry and uses it for exhaustive
+help, typo vocabulary, shell completion, and =dryc.cli.v1=.  Parsing remains explicit
+rather than adopting LLVM CommandLine wholesale.
+
+Reference:
+- https://llvm.org/docs/CommandLine.html
+
+* Cycle 11 research — changed-file indexing, dependency preflight, and terminal buffers
+
+** Clang's dependency scanner is a preflight, not a replacement AST
+
+Current Clang exposes =clang::tooling::DependencyScanningTool= over a shared
+=clang::dependencies::DependencyScanningService=.  The service defaults to
+=ScanningMode::DependencyDirectivesScan=, an optimized dependency-directive path, and
+=getTranslationUnitDependencies= accepts the actual driver command line, working
+directory, diagnostics consumer, already-seen module set, and module-output callback.
+
+Cycle 11 uses that API only to answer a cache-safety question: “does this TU currently
+resolve the same project-local dependency set as the semantic shard we propose to
+reuse?”  It does not treat dependency scanning as semantic analysis.
+
+This follows the compiler's architecture rather than adding a handwritten include
+parser.  A failed preflight causes a semantic reparse; it never causes optimistic
+reuse.
+
+Official references:
+- https://clang.llvm.org/doxygen/classclang_1_1tooling_1_1DependencyScanningTool.html
+- https://clang.llvm.org/doxygen/structclang_1_1dependencies_1_1DependencyScanningServiceOptions.html
+
+** clangd makes changed-file work explicit
+
+clangd's =BackgroundIndex= accepts changed-file sets via =enqueue=, persists reusable
+index shards, and exposes forward/reverse symbol relations.  dryc is not copying
+clangd's implementation, but the model reinforces an important architecture rule:
+incremental project intelligence should be driven by explicit changed inputs and
+reverse relationships, not by rescanning everything and merely calling the result a
+cache.
+
+Official references:
+- https://clang.llvm.org/extra/doxygen/classclang_1_1clangd_1_1BackgroundIndex.html
+- https://clang.llvm.org/extra/doxygen/classclang_1_1clangd_1_1FileIndex.html
+
+** Inline versus alternate screen is a product tradeoff
+
+OpenAI Codex's current TUI exposes alternate-screen policy and an inline mode that
+preserves the primary buffer/scrollback path.  Its implementation also keeps explicit
+enter/leave alternate-screen state.  Public issue history shows why this is not merely
+aesthetic: tmux/Zellij/xterm-derived environments can make scrollback/copy behavior
+surprising when a TUI owns or redraws the viewport.
+
+Cycle 11 therefore keeps =dryc explore --ui inline= as the default and makes
+=--ui alternate= explicit.  The lesson is not “copy Codex”; it is that a modern TUI
+should acknowledge terminal buffer semantics rather than pretending fullscreen is
+universally superior.
+
+Primary references:
+- https://github.com/openai/codex/blob/main/codex-rs/core/config.schema.json
+- https://github.com/openai/codex/blob/main/codex-rs/tui/src/tui.rs
+
+* Cycle 12 research — incremental clone state needs a correctness oracle
+
+** Incremental clone detection across revisions
+
+Nils Göde and Rainer Koschke's 2009 incremental clone-detection work starts from the
+previous revision's analysis and produces mappings between clones across revisions,
+rather than treating every revision as an unrelated batch result.  Their later clone
+evolution work uses the same integrated mapping idea to avoid post-hoc ambiguity.
+
+- Nils Göde, Rainer Koschke, “Incremental Clone Detection”, CSMR 2009,
+  DOI 10.1109/CSMR.2009.20.
+- Nils Göde, Rainer Koschke, “Studying clone evolution using incremental clone
+  detection”, Journal of Software: Evolution and Process 25(2), DOI 10.1002/smr.520.
+
+ClemanX independently represents fragments as AST subtrees/features and formulates
+incremental clone detection as incremental clustering for evolving software:
+
+- Tung Thanh Nguyen et al., “Scalable and Incremental Clone Detection for Evolving
+  Software”, ICSM 2009, DOI 10.1109/ICSM.2009.5306283.
+
+Incremental clone detection for Erlang also explicitly targets interactive use on
+large codebases through user-controlled incremental clone detection/elimination:
+
+- Huiqing Li, Simon Thompson, “Incremental Code Clone Detection and Elimination for
+  Erlang Programs”, FASE 2011.
+
+These systems reinforce a key dryc direction: persist detector-relevant state and
+revision correspondence, not merely formatted reports.
+
+** Indexed retrieval remains separate from verification
+
+SourcererCC demonstrates the scalability value of inverted/indexed candidate retrieval
+for token-based clone detection.  dryc keeps that lesson but deliberately does not let
+advisory indexed similarity become regression authority without stronger evidence.
+
+- Hitesh Sajnani et al., “SourcererCC: Scaling Code Clone Detection to Big Code”, 2015.
+
+** Clang dependency and relation infrastructure
+
+Current Clang provides =DependencyScanningTool= for compiler-command-aware dependency
+discovery, while clangd's index exposes relation and reverse-relation queries.  These
+remain the basis for dryc's native change-frontier and cache-validity work rather than
+home-grown include parsing.
+
+Cycle 12 does not use these sources to claim semantic equivalence.  They inform the
+shape of persistent and incremental infrastructure; correctness is challenged by the
+clean-result oracle and project verification.
+
+* Cycle 13 research — preserve unaffected results, track real support
+
+** File-granular project indexes and relations
+
+clangd's index architecture stores symbols/references/relations for the whole codebase,
+keeps dynamic file data separately, persists background-index shards, and exposes
+forward/reverse relation queries.  dryc does not copy clangd's implementation, but the
+architecture reinforces two Cycle 13 choices: keep reusable state granular, and make
+relationships explicit enough to invalidate through them rather than rescanning from a
+formatted report.
+
+Primary references:
+- https://clangd.llvm.org/design/indexing
+- https://clang.llvm.org/extra/doxygen/classclang_1_1clangd_1_1SymbolIndex.html
+
+** Production incremental analysis updates prior results
+
+=Incrementalizing Production CodeQL Analyses= studies updating previous production
+analysis results from source changes and calls out interprocedural/context-sensitive
+features as key obstacles to incremental speedups.  This supports dryc's refusal to
+assume that a small textual edit always has a small semantic closure.
+
+Reference:
+- https://arxiv.org/abs/2308.09660
+
+** Retain unaffected invariants; invalidate through dependencies
+
+=Interactive Abstract Interpretation: Reanalyzing Whole Programs for Cheap= uses
+dynamically tracked dependencies and lazy/reluctant invalidation so unaffected analysis
+results can survive edits while consistency is preserved.  Cycle 13 applies the same
+broad engineering lesson to clone-finding support: retain only results whose support is
+unaffected, grow the dirty closure through actual interaction, and preserve a batch
+reference capable of detecting mistakes.
+
+References:
+- https://arxiv.org/abs/2209.10445
+- https://doi.org/10.1007/s10009-024-00768-9
+
+These sources inform architecture only.  dryc's correctness claim is limited to the
+explicit independent-oracle equality tested for its own finding graph.
+
+* Cycle 14 — incremental retrieval precedents
+
+Cycle 14 continues to use file-granular indexed state and reverse-dependency thinking
+rather than rerunning one concatenated global token table for every edit.  Earlier
+incremental clone-detection work maintained per-file token/index state across revisions;
+SourcererCC demonstrated scalable inverted token retrieval; clangd demonstrates durable
+file-granular project indexing and reverse relationships.
+
+Dryc borrows those architectural lessons but retains its own independent clean oracle.
+No external system's correctness or semantic-clone accuracy is inherited.  In
+particular, token similarity remains advisory and is not allowed to become verified
+regression pressure merely through evidence fusion.
+
+* Cycle 15 — Clang dependency-scanner API compatibility
+
+Cycle 15 was triggered by a real SDK mismatch.  Clang 22's moved dependency-scanning
+API constructs =clang::dependencies::DependencyScanningService= directly from
+=ScanningMode= and =ScanningOutputFormat=.  The LLVM 23 release branch instead exposes
+=DependencyScanningServiceOptions= and constructs the service from that options value.
+
+This is a concrete reason not to gate source compatibility only on
+=LLVM_VERSION_MAJOR=: downstream SDKs may package development snapshots or backports,
+and what dryc needs to know is whether the exact C++ expression it will compile exists.
+CMake compile-feature probing is therefore the authoritative selector.
+
+Primary references:
+- https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-22.1.0/clang/include/clang/DependencyScanning/DependencyScanningService.h
+- https://raw.githubusercontent.com/llvm/llvm-project/release/23.x/clang/include/clang/DependencyScanning/DependencyScanningService.h
+- https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-22.1.0/clang/include/clang/Tooling/DependencyScanningTool.h
+- https://apt.llvm.org/

@@ -1,0 +1,56 @@
+Cycle 15 verification
+=====================
+Version: 0.15.0
+
+Trigger
+-------
+Real Clang 22 build exposed the pre-DependencyScanningServiceOptions constructor API.
+Cycle 15 replaces the emergency source edit with configure-time feature detection and
+an isolated compatibility layer.
+
+Strict compiler matrix on this packaging host
+---------------------------------------------
+GCC 14.2 Release, DRYC_ENABLE_CLANG=OFF, warnings as errors
+  ctest: 7 / 7 PASS
+
+clang++ 17 Release, DRYC_ENABLE_CLANG=OFF, warnings as errors
+  ctest: 7 / 7 PASS
+
+Compatibility regression
+------------------------
+scripts/clang-deps-compat-smoke.sh
+  options API factory: PASS
+  constructor API factory: PASS
+  CMake options API detection: PASS
+  CMake constructor API detection: PASS
+
+Tests
+-----
+  dryc_tests
+  dryc_benchmark_smoke
+  dryc_cli_smoke
+  dryc_explorer_smoke
+  dryc_incremental_oracle_smoke
+  dryc_differential_retrieval_smoke
+  dryc_clang_deps_compat_smoke
+
+Native LLVM development SDK on packaging host
+---------------------------------------------
+DRYC_REQUIRE_CLANG=ON configuration: EXPECTED FAIL
+Reason: LLVM/Clang development packages are not installed on this host.
+No local native-Clang runtime claim is made by this archive.
+
+Native matrix encoded in CI
+---------------------------
+  Clang 18: native AST fallback, moved dependency-scanner API unavailable
+  Clang 22: constructor dependency-scanner API
+  Clang 23: options dependency-scanner API
+
+Native smoke contract
+---------------------
+When dependency preflight is compiled, a hot scan must report:
+  dependency_preflight_scans >= 1
+  dependency_preflight_invalidations == 0
+  dependency_preflight_failures == 0
+  translation_units_reused >= 1
+and doctor must name either constructor API or options API.

@@ -1,0 +1,245 @@
+#+title: dryc Cycle 11 — Make project memory react to change
+
+* Theme
+
+Cycle 11 turns the persisted project graph from a passive snapshot into an auditable
+change/recomputation model, and turns the CLI registry from documentation metadata
+into executable command scope.
+
+The central rules are:
+
+#+begin_quote
+Incrementality must be visible and conservative: a shortcut that cannot explain what
+it reused is not trustworthy enough for dryc.
+
+A public option that is accepted but irrelevant is a CLI bug.
+
+Interactive inspection must remain terminal-native by default; owning the alternate
+screen is an explicit user choice.
+#+end_quote
+
+* Change frontier
+
+New command:
+
+#+begin_example
+  dryc changes .
+  dryc changes . --call-depth 2
+  dryc changes . --format json
+#+end_example
+
+The =dryc.incremental-plan.v2= model compares the current C/header tree with the
+last persisted graph and records:
+
+- added / modified / removed source files;
+- affected translation units;
+- affected semantic symbol identities;
+- reverse-call expansion up to =--call-depth=;
+- affected call edges;
+- affected findings;
+- findings outside the frontier that project memory considers reusable;
+- total TU/symbol/call/finding counts so the frontier can be expressed as a fraction
+  of the known project;
+- explicit conservative-widening reasons.
+
+The current implementation is deliberately a *planner and audit surface*.  Native
+semantic TU shards already avoid reparsing unchanged TUs.  A normal lexical scan
+still reconstructs/fuses the global canonical finding graph rather than incrementally
+splicing old and new lexical findings.  Cycle 11 does not claim otherwise.
+
+** Header correctness
+
+A newly-created header can alter include resolution without changing an already-known
+header.  Native semantic cache reuse therefore has a compiler dependency preflight
+(when the current Clang dependency-scanning API is available) before accepting an
+existing shard.
+
+For lexical project graphs there is no compiler-observed include truth.  Any header
+edit therefore widens the translation-unit frontier to all known C TUs instead of
+presenting false precision.
+
+* Native dependency preflight
+
+When the native build exposes Clang's dependency scanning libraries, dryc constructs a
+=DependencyScanningService= in optimized =DependencyDirectivesScan= mode and invokes
+=DependencyScanningTool= with the actual compilation-database command for the TU.
+The currently resolved project-local dependency set is compared with the dependencies
+stored in the semantic shard.
+
+A cache hit is allowed only when:
+
+1. the semantic shard identity is current;
+2. recorded dependency contents are current;
+3. dependency preflight succeeds; and
+4. the project-local dependency set still matches.
+
+A mismatch reparses the TU.  A preflight failure also reparses the TU.  The semantic
+report records scans, invalidations, and failures separately so this shortcut is
+auditable.
+
+This path is source-reviewed against the current Clang API but cannot be linked on the
+Cycle-11 packaging host because that host lacks the LLVM/Clang development SDK.  The
+native CTest remains the required execution gate on an SDK-equipped machine.
+
+* Queryable project memory
+
+New command:
+
+#+begin_example
+  dryc query symbol:parse .
+  dryc query calls:emit_expr .
+  dryc query called-by:emit_expr .
+  dryc query depends-on:reader.c .
+  dryc query depended-by:parser.h .
+  dryc query finding:17 . --format json
+#+end_example
+
+Schema: =dryc.graph-query.v1=.
+
+Selectors are directional.  In particular:
+
+- =depends-on:X= starts from matching translation units and walks outgoing dependency
+  edges;
+- =depended-by:X= starts from matching dependencies and returns the reverse TU users.
+
+An early Cycle-11 draft accidentally implemented these two names over the same filter.
+That was rejected and regression-tested.
+
+* Interactive explorer
+
+New command:
+
+#+begin_example
+  dryc explore .
+  dryc explore . --ui alternate
+  dryc explore . --ascii --color never
+#+end_example
+
+The explorer is a real retained keyboard-driven view over persisted graph findings.
+It includes:
+
+- live finding list and selected source excerpt;
+- source/path/concept search with =/=;
+- semantic-role context and caller/callee degree where native graph facts exist;
+- =j/k= and arrow movement;
+- =g/G= first/last;
+- =Esc= clear search;
+- =?= help;
+- =q= quit;
+- primary-buffer inline mode by default;
+- explicit alternate-screen mode when requested.
+
+Cycle 11 adds a pseudo-terminal CTest which launches both viewport modes as a real
+TTY, sends input, and verifies cursor restoration plus alternate-screen enter/leave
+sequences.  Interactive terminal behavior is therefore release-tested rather than
+source-inspected only.
+
+* Executable CLI contract
+
+Machine CLI schema advances to =dryc.cli.v2=.
+
+Each option now carries the commands to which it applies.  More importantly, the
+parser enforces the same relationship.  For example:
+
+#+begin_example
+  dryc query symbol:parse . --token-gram 40
+#+end_example
+
+is a usage error instead of accepted-but-ignored configuration.
+
+=--help-json= also exports the supported environment variables, value domains,
+command actions, option scopes, precedence, and exit-status contract.
+
+Human help was reorganized so exhaustive help separates:
+
+- command/discovery controls;
+- analysis;
+- project configuration;
+- policy/authority;
+- output/terminal behavior;
+- compatibility aliases;
+- dependency/change controls;
+- scan tuning;
+- environment;
+- exit status.
+
+Shell completion generation is now command-scoped as well: bash/zsh/fish completions
+only advertise options the selected dryc command can actually accept.
+
+All configuration environment variables are defined in one registry shared by
+configuration loading and help/machine discovery.  This removed an earlier drift
+where real =DRYC_TOKEN_*= variables existed but exhaustive help did not enumerate the
+complete environment contract.
+
+* Output controls
+
+Cycle 11 makes =--unicode auto|always|never= and =--ascii= first-class terminal policy.
+=--plain= disables color, animation, hyperlinks, and Unicode together.  =doctor= was
+fixed so its status glyphs obey ASCII mode instead of bypassing terminal policy.
+
+The explorer uses =--ui inline|alternate= and =--limit=.  Options that the explorer
+cannot honor (for example OSC-8 hyperlink policy or a forced noninteractive layout
+width) are deliberately not accepted for that command.
+
+* Schemas
+
+Cycle-11 current machine contracts include:
+
+- =dryc.scan.v7=;
+- =dryc.cli.v2=;
+- =dryc.configuration.v2=;
+- =dryc.incremental-plan.v2=;
+- =dryc.graph-query.v1=;
+- =dryc.project-graph.v1=.
+
+The scan envelope advances because the semantic report now carries dependency-preflight
+and TU-reuse/reparse counters.
+
+* Development failures that improved the contract
+
+** Command scope existed in metadata before it existed in behavior
+
+The first CLI-v2 draft told agents which options belonged to which commands, but the
+parser still accepted irrelevant flags.  Parser enforcement was added so machine help
+and behavior now agree.
+
+** Environment discovery drift
+
+Actual configuration accepted more =DRYC_*= variables than exhaustive help listed.
+Configuration environment specifications are now centralized and reused by both.
+
+** =const auto= + mutable lambda
+
+While adding environment metadata, =emit_environment= was declared as a mutable lambda
+stored in =const auto=.  Its non-const call operator could not be invoked.  The lambda
+never needed =mutable=; it captures the output state by reference.  The strict build
+caught this immediately.
+
+** Lexical header frontier was too optimistic
+
+A lexical graph has no compiler dependency edges.  A header edit could therefore
+produce an empty TU frontier.  Cycle 11 now widens such a frontier conservatively to
+all known translation units.
+
+** Interactive code must compile under the same warnings contract
+
+The richer explorer initially referenced a terminal styling helper that did not exist
+inside the explorer translation unit.  It was fixed rather than weakening the build,
+and the explorer now has its own PTY smoke test.
+
+* Evidence boundary
+
+Cycle 11 still does not enable automatic rewriting.
+
+The new change frontier is planning evidence.  The dependency preflight is cache-safety
+evidence.  Neither is a proof of arbitrary program equivalence.  Mission/gate/baseline
+authority remains unchanged.
+
+
+* Build/install contract
+
+Cycle 11 switches testing to standard CMake =BUILD_TESTING=.  Test-enabled builds
+explicitly discover the Python interpreter used by benchmark/PTY harnesses;
+=-DBUILD_TESTING=OFF= builds only the product.  CMake now installs =bin/dryc= plus the
+Org documentation with =cmake --install=, and the release gate executes the installed
+binary from a clean prefix.

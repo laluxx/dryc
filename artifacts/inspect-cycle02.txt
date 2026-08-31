@@ -1,0 +1,32 @@
+
+dryc  /  semantic source compression
+dryc-cycle-02-smoke  ·  observing the codebase, not changing it
+
+● source       C source files
+● load         source loaded
+● syntax       lexical model ready
+● identity     fingerprints ready
+● clusters     candidate graph ready
+● rank         ranked
+
+dryc  /  inspect 1
+
+◆  lexically normalized structure  ·  LEXICAL
+−96 LOC potential  ·  confidence 86%
+
+├─ /mnt/data/dryc-cycle-02-smoke/wisp.c:1549–1556
+├─ /mnt/data/dryc-cycle-02-smoke/wisp.c:1584–1591
+├─ /mnt/data/dryc-cycle-02-smoke/wisp.c:1756–1763
+├─ /mnt/data/dryc-cycle-02-smoke/wisp.c:2265–2272
+├─ /mnt/data/dryc-cycle-02-smoke/wisp.c:2305–2312
+├─ /mnt/data/dryc-cycle-02-smoke/wisp.c:2364–2371
+├─ /mnt/data/dryc-cycle-02-smoke/wisp.c:2490–2497
+├─ /mnt/data/dryc-cycle-02-smoke/wisp.c:3445–3452
+├─ /mnt/data/dryc-cycle-02-smoke/wisp.c:3497–3504
+├─ /mnt/data/dryc-cycle-02-smoke/wisp.c:3669–3676
+├─ /mnt/data/dryc-cycle-02-smoke/wisp.c:5844–5851
+├─ /mnt/data/dryc-cycle-02-smoke/wisp.c:8118–8125
+╰─ /mnt/data/dryc-cycle-02-smoke/wisp.c:12838–12845
+
+source hint  else if (*q == '"') in_str = false;
+

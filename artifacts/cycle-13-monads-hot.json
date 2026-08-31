@@ -1,0 +1,15 @@
+{
+  "schema":"dryc.incremental-oracle-run.v2",
+  "root":"/tmp/dryc13-monads-finalproof",
+  "checked":true,
+  "equal":true,
+  "comparison_fingerprint":"f0c27edc0420bb80",
+  "missing":0,
+  "extra":0,
+  "changed":0,
+  "finding_count":1812,
+  "verified_clone_surface":1495,
+  "contributions":{"window_cache_hits":2,"window_cache_misses":0,"window_cache_writes":0,"token_cache_hits":2,"token_cache_misses":0,"semantic_tus_reused":0,"semantic_tus_reparsed":0},
+  "canonical_maintenance":{"contributions":2133,"components":34,"components_reused":34,"components_rebuilt":0,"contributions_reused":2133,"contributions_rebuilt":0,"findings_reused":1812,"findings_rebuilt":0,"support_invalidations":0,"snapshot_loaded":true,"snapshot_written":true,"transaction_fingerprint":"bb0c45b9faf373d7"},
+  "frontier":{"graph_available":false,"source_changes":0,"affected_findings":0,"planned_reusable_findings":0}
+}

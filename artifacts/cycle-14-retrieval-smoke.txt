@@ -1,0 +1,3 @@
+differential retrieval: partial candidate reuse preserved oracle equality
+suppression-boundary invalidation: unchanged pairs rebuilt exactly when required
+corrupt retrieval generation: rejected and rebuilt

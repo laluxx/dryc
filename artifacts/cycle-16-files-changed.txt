@@ -1,0 +1,49 @@
+Cycle 16 files changed from packaged Cycle 15
+
+ADDED:
+  artifacts/cycle-16-files-changed.txt
+  artifacts/cycle-16-verification.txt
+  docs/CYCLE-16.org
+  include/dryc/transaction.hpp
+  scripts/transaction-recovery-smoke.sh
+  src/transaction.cpp
+
+CHANGED:
+  CMakeLists.txt
+  README.org
+  docs/CLI.org
+  docs/EVIDENCE.org
+  docs/EXPLORER.org
+  docs/GRAPH.org
+  docs/INCREMENTAL.org
+  docs/ROADMAP.org
+  docs/STATE.org
+  docs/TERMINAL.org
+  include/dryc/canonical.hpp
+  include/dryc/graph.hpp
+  include/dryc/incremental.hpp
+  include/dryc/intelligence.hpp
+  include/dryc/model.hpp
+  include/dryc/token_index.hpp
+  scripts/benchmark-smoke.sh
+  scripts/clang-deps-compat-smoke.sh
+  scripts/cli-smoke.sh
+  scripts/differential-retrieval-smoke.sh
+  src/analyzer.cpp
+  src/canonical.cpp
+  src/cli.cpp
+  src/explorer.cpp
+  src/finding_evidence.cpp
+  src/graph.cpp
+  src/incremental.cpp
+  src/intelligence.cpp
+  src/main.cpp
+  src/report.cpp
+  src/semantic.cpp
+  src/terminal.cpp
+  src/token_index.cpp
+  tests/native_tests.cpp
+  tests/tests.cpp
+
+REMOVED:
+  (none)

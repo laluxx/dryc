@@ -1,0 +1,114 @@
+dryc Cycle 04 verification
+===========================
+UTC: 2026-08-17T13:54:11Z
+
+[environment]
+gcc (Debian 14.2.0-19) 14.2.0
+clang version 17.0.0 (https://github.com/swiftlang/llvm-project.git 10999b6d034fe318f3d56c83bddb6572593a8bb0)
+LLVM/Clang CMake packages:
+not found
+
+[GCC warning-clean build]
+-- dryc: Clang LibTooling not found; lexical fallback will be built
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /mnt/data/dryc-cycle-04/build
+ninja: no work to do.
+Internal ctest changing into directory: /mnt/data/dryc-cycle-04/build
+Test project /mnt/data/dryc-cycle-04/build
+    Start 1: dryc_tests
+1/1 Test #1: dryc_tests .......................   Passed    0.03 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.03 sec
+
+[clang++ warning-clean fallback build]
+-- dryc: Clang LibTooling not found; lexical fallback will be built
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /mnt/data/dryc-cycle-04/build-clang
+[1/4] Building CXX object CMakeFiles/dryc_core.dir/src/terminal.cpp.o
+[2/4] Linking CXX static library libdryc_core.a
+[3/4] Linking CXX executable dryc
+[4/4] Linking CXX executable dryc_tests
+Internal ctest changing into directory: /mnt/data/dryc-cycle-04/build-clang
+Test project /mnt/data/dryc-cycle-04/build-clang
+    Start 1: dryc_tests
+1/1 Test #1: dryc_tests .......................   Passed    0.04 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.04 sec
+
+[clang++ ASan + UBSan fallback build]
+-- dryc: Clang LibTooling not found; lexical fallback will be built
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /mnt/data/dryc-cycle-04/build-san
+[1/4] Building CXX object CMakeFiles/dryc_core.dir/src/terminal.cpp.o
+[2/4] Linking CXX static library libdryc_core.a
+[3/4] Linking CXX executable dryc_tests
+[4/4] Linking CXX executable dryc
+Internal ctest changing into directory: /mnt/data/dryc-cycle-04/build-san
+Test project /mnt/data/dryc-cycle-04/build-san
+    Start 1: dryc_tests
+1/1 Test #1: dryc_tests .......................   Passed    0.15 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.15 sec
+
+[doctor]
+
+dryc  /  doctor
+
+○ terminal     non-interactive
+○ truecolor    disabled
+○ hyperlinks   disabled
+○ clang AST    native Clang LibTooling not found at build time
+  width        100 columns
+
+[Monads smoke JSON parse]
+PASS
+
+[documentation format]
+Markdown files: 0
+
+[native backend limitation]
+The host has clang++ but no LLVMConfig.cmake/ClangConfig.cmake. DRYC_HAVE_CLANG was therefore not link/runtime-tested in this environment.
+The native source was reviewed against current upstream Clang API documentation and CloneChecker constraint ordering.
+
+[final clean package-source build]
+-- The CXX compiler identification is GNU 14.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- dryc: Clang LibTooling not found; lexical fallback will be built
+-- Configuring done (0.3s)
+-- Generating done (0.0s)
+-- Build files have been written to: /mnt/data/dryc-cycle04-final-build
+[1/14] Building CXX object CMakeFiles/dryc_core.dir/src/evidence.cpp.o
+[2/14] Building CXX object CMakeFiles/dryc_core.dir/src/report.cpp.o
+[3/14] Building CXX object CMakeFiles/dryc_core.dir/src/project.cpp.o
+[4/14] Building CXX object CMakeFiles/dryc_core.dir/src/semantic.cpp.o
+[5/14] Building CXX object CMakeFiles/dryc_core.dir/src/agent.cpp.o
+[6/14] Building CXX object CMakeFiles/dryc_core.dir/src/verify.cpp.o
+[7/14] Building CXX object CMakeFiles/dryc.dir/src/main.cpp.o
+[8/14] Building CXX object CMakeFiles/dryc_tests.dir/tests/tests.cpp.o
+[9/14] Building CXX object CMakeFiles/dryc_core.dir/src/terminal.cpp.o
+[10/14] Building CXX object CMakeFiles/dryc_core.dir/src/analyzer.cpp.o
+[11/14] Building CXX object CMakeFiles/dryc_core.dir/src/state.cpp.o
+[12/14] Linking CXX static library libdryc_core.a
+[13/14] Linking CXX executable dryc_tests
+[14/14] Linking CXX executable dryc
+Internal ctest changing into directory: /mnt/data/dryc-cycle04-final-build
+Test project /mnt/data/dryc-cycle04-final-build
+    Start 1: dryc_tests
+1/1 Test #1: dryc_tests .......................   Passed    0.03 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.03 sec

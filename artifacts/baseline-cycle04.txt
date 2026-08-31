@@ -1,0 +1,8 @@
+
+dryc  /  baseline
+
+◆ accepted  20260817T135229-856046Z
+28 LOC  ·  20 clone-surface LOC  ·  −16 potential  ·  2 candidates
+
+Future dryc guard runs will measure against this state.
+

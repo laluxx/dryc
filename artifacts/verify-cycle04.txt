@@ -1,0 +1,10 @@
+
+dryc  /  verify
+
+◆ VERIFIED  ·  V2 tests  ·  20260817T135229-857907Z
+
+  ├─ ● build  318ms  exit 0
+  ╰─ ● test  11ms  exit 0
+
+evidence saved under .dryc/evidence/
+

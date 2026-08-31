@@ -1,0 +1,79 @@
+dryc Cycle 13 Monads parser stress
+=================================
+Corpus: wisp.c + reader.c
+Source LOC: 24,388
+
+cold
+----
+oracle equal: true
+findings: 1812
+verified clone surface: 1495 LOC
+raw canonical contributions: 2133
+support components: 34
+components reused/rebuilt: 0/34
+contributions reused/rebuilt: 0/2133
+findings reused/rebuilt: 0/1812
+support invalidations: 0
+snapshot loaded/written: False/True
+transaction fingerprint: bb0c45b9faf373d7
+window cache hit/miss/write: 0/2/2
+token cache hit/miss: 0/2
+
+hot
+---
+oracle equal: true
+findings: 1812
+verified clone surface: 1495 LOC
+raw canonical contributions: 2133
+support components: 34
+components reused/rebuilt: 34/0
+contributions reused/rebuilt: 2133/0
+findings reused/rebuilt: 1812/0
+support invalidations: 0
+snapshot loaded/written: True/True
+transaction fingerprint: bb0c45b9faf373d7
+window cache hit/miss/write: 2/0/0
+token cache hit/miss: 2/0
+
+line-drift edit
+---------------
+oracle equal: true
+findings: 1813
+verified clone surface: 1522 LOC
+raw canonical contributions: 2134
+support components: 33
+components reused/rebuilt: 32/1
+contributions reused/rebuilt: 2044/90
+findings reused/rebuilt: 1808/5
+support invalidations: 4
+snapshot loaded/written: True/True
+transaction fingerprint: 067e1dc17dde83b5
+window cache hit/miss/write: 1/1/1
+token cache hit/miss: 1/1
+
+ASan+UBSan edited full rebuild
+------------------------------
+oracle equal: true
+findings: 1813
+verified clone surface: 1522 LOC
+raw canonical contributions: 2134
+support components: 33
+components reused/rebuilt: 0/33
+contributions reused/rebuilt: 0/2134
+findings reused/rebuilt: 0/1813
+support invalidations: 0
+snapshot loaded/written: False/False
+transaction fingerprint: 067e1dc17dde83b5
+window cache hit/miss/write: 0/0/0
+token cache hit/miss: 0/0
+
+Clean advisory reduction potential: 17,586 LOC
+Normalized tokens: 163,968
+k-grams: 163,914
+selected anchors: 36,552
+
+Important metric correction:
+Cycle 13 computes verified physical clone surface from raw strong-evidence
+contributions before advisory evidence fusion. The clean value is therefore
+1,495 LOC, not the historical ~2.59k fusion-contaminated value. This is a
+measurement correction, not a source-code cleanup.

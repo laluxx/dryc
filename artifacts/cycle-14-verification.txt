@@ -1,0 +1,89 @@
+Cycle 14 final verification
+===========================
+Version: 0.14.0
+
+Strict compiler matrix
+----------------------
+GCC 14.2 Release, -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror
+  ctest: 6 / 6 PASS
+
+clang++ 17 Release, same warning contract
+  ctest: 6 / 6 PASS
+
+clang++ 17 Debug + AddressSanitizer + UndefinedBehaviorSanitizer
+  ctest: 6 / 6 PASS
+
+Tests
+-----
+  dryc_tests
+  dryc_benchmark_smoke
+  dryc_cli_smoke
+  dryc_explorer_smoke
+  dryc_incremental_oracle_smoke
+  dryc_differential_retrieval_smoke
+
+Machine contracts
+-----------------
+  dryc.cli.v3
+  dryc.scan.v10
+  dryc.incremental-oracle-run.v3
+  dryc.project-memory.v3
+  dryc.project-graph.v2
+  dryc.project-transaction.v1
+
+Monads parser corpus
+--------------------
+Source: wisp.c + reader.c
+LOC: 24,388
+Canonical findings: 1,812
+Verified clone surface: 1,495 LOC
+Raw token retrieval candidates: 6,018
+
+Cold oracle:
+  equal: true
+  retrieval: 0 reused / 6,018 rebuilt
+  canonical: 0 reused / 1,812 rebuilt
+  elapsed=1.99 rss_kb=51804
+
+Hot oracle:
+  equal: true
+  retrieval: 6,018 reused / 0 rebuilt
+  canonical: 1,812 reused / 0 rebuilt
+  elapsed=1.25 rss_kb=45684
+
+One-line wisp.c drift:
+  equal: true
+  files: 1 reused / 1 rebuilt
+  retrieval: 2,344 reused / 3,674 rebuilt
+  canonical: 1,812 reused / 0 rebuilt
+  elapsed=1.68 rss_kb=60216
+
+ASan+UBSan oracle on edited corpus:
+  equal: true
+  findings: 1,812
+  verified clone surface: 1,495 LOC
+
+Native LLVM development SDK
+---------------------------
+DRYC_REQUIRE_CLANG=ON configuration on the packaging host: EXPECTED FAIL
+Reason: LLVM/Clang development packages are not installed on this host.
+No native-Clang runtime claim is made by this local release matrix.
+
+Pristine staged-source proof
+----------------------------
+Staged source hygiene:
+  Markdown files: 0
+  .dryc directories: 0
+  build directories: 0
+  Python bytecode: 0
+  special/device/socket/FIFO files: 0
+
+Fresh staged GCC Release strict build:
+  ctest: 6 / 6 PASS
+  dryc --version: 0.14.0
+  dryc --help-json: dryc.cli.v3 / version 0.14.0
+
+Fresh staged production build:
+  BUILD_TESTING=OFF: PASS
+  cmake --install: PASS
+  installed bin/dryc --version: 0.14.0

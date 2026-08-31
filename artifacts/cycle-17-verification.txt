@@ -1,0 +1,100 @@
+dryc Cycle 17 verification
+Date: 2026-08-19
+Release: 0.17.0
+
+Scope
+-----
+- evidence-directed detector replay for proven-unchanged detector inputs
+- canonical-v9 raw contribution journal
+- project-graph v4 detector execution provenance
+- incremental-plan v4 predicted-vs-actual execution evidence
+- transaction audit and preview-first/fail-closed garbage collection
+- regression coverage for immutable graph execution-provenance identity
+
+Strict portable Release build
+-----------------------------
+Command:
+  cmake -S . -B build-release17 \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DDRYC_ENABLE_CLANG=OFF \
+    -DDRYC_WARNINGS_AS_ERRORS=ON
+  cmake --build build-release17 -j2
+
+Compiler:
+  GNU C/C++ 14.2.0
+
+Result:
+  PASS — Release build completed with warnings-as-errors.
+
+Portable release tests
+----------------------
+All 10 registered portable gates passed. The long tests were executed in smaller
+ctest groups because the harness command window can terminate one long aggregate
+invocation even when no test failed.
+
+  1  dryc_tests                           PASS
+  2  dryc_benchmark_smoke                 PASS
+  3  dryc_cli_smoke                       PASS
+  4  dryc_explorer_smoke                  PASS
+  5  dryc_incremental_oracle_smoke        PASS
+  6  dryc_differential_retrieval_smoke    PASS
+  7  dryc_transaction_recovery_smoke      PASS
+  8  dryc_detector_replay_smoke           PASS
+  9  dryc_transaction_audit_gc_smoke      PASS
+ 10  dryc_clang_deps_compat_smoke         PASS
+
+Cycle-17-specific adversaries
+-----------------------------
+- detector replay smoke proves cold execution, fully-hot contribution replay,
+  dirty-source fail-safe execution, and clean-oracle equality at every state.
+- the hot replay is persisted into graph v4; a regression assertion prevents a
+  cold and hot scan with identical findings from aliasing one immutable graph
+  generation and thereby lying about execution provenance.
+- transaction audit/GC smoke creates orphan-shaped retrieval, canonical, graph,
+  and evidence files; preview performs no deletion; --accept removes exactly the
+  proven-unreachable files; a malformed historical manifest makes GC refuse.
+- Cycle 16's seven-boundary hard process-crash recovery matrix remains green.
+- both dependency-scanner service API shapes still compile in the portable
+  compatibility smoke.
+
+Native SDK gate
+---------------
+Command attempted:
+  cmake -S . -B /tmp/dryc-c17-native-check \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DDRYC_REQUIRE_CLANG=ON \
+    -DDRYC_WARNINGS_AS_ERRORS=ON
+
+Result:
+  NOT AVAILABLE ON PACKAGING HOST.
+
+CMake correctly failed closed with:
+  dryc: DRYC_REQUIRE_CLANG=ON but LLVM/Clang development packages were not found
+
+Therefore this record does not claim a real LibTooling runtime build on this host.
+The maintained native CI matrix remains responsible for real Clang 18/22/23 SDK
+execution, including both dependency-scanner API generations.
+
+Machine contracts
+-----------------
+  dryc                         0.17.0
+  dryc.scan                    v12
+  dryc.project-graph           v4
+  dryc.incremental-plan        v4
+  dryc.project-memory          v4
+  dryc.project-transaction     v3
+  dryc.transaction-audit       v1
+  dryc.transaction-gc          v1
+  dryc-analysis-schema         v14
+  token-index identity         v9
+
+Known boundaries
+----------------
+- edited source still fails safe to ordinary detector execution; arbitrary
+  reverse-support component slicing is Cycle 18 work.
+- valid transaction manifests remain reachability roots; Cycle 17 GC is not a
+  history-retention policy.
+- destructive GC is not a concurrent-writer protocol and should not race a scan.
+- process-crash visibility is tested; full fsync/power-loss durability is not claimed.
+- broader named native unsupported-operation reasons remain a real-SDK Cycle 18 task.
+- unsupervised rewriting remains disabled.

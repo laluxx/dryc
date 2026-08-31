@@ -1,0 +1,70 @@
+dryc Cycle 22 verification
+==========================
+
+Release: 0.22.0
+Packaging host: Linux, GNU C++ 14.2.0
+Build contract: Release, BUILD_TESTING=ON, DRYC_WARNINGS_AS_ERRORS=ON
+Unified suite entry point: python test.py
+
+Working-tree complete-suite gate
+--------------------------------
+PASS · 17/17 tests · 58.70s
+
+Registered families include:
+- core unit invariants
+- Windows portability contract
+- peak-RSS memory regression
+- benchmark/CLI/explorer smoke
+- independent incremental oracle
+- differential retrieval
+- hard-crash transaction recovery
+- detector replay and dirty partial execution
+- audit/GC and retention compaction
+- dependency-scanner compatibility shapes
+- work budgets
+- concurrent-writer exclusion
+
+Memory release gate
+-------------------
+Deterministic corpus: 96 C files, ~126.7k lines, ~2.70 MiB source.
+Latest measured Release result on this host:
+- cold no-cache peak RSS: 23.23 MiB (hard limit 40 MiB)
+- fully hot replay peak RSS: 9.53 MiB (hard limit 20 MiB)
+
+Windows hard limits are 64 MiB cold / 36 MiB hot and are exercised by the
+native windows-2022 MSVC + clang-cl CI matrix.
+
+Representation invariants
+-------------------------
+- lexical source: contiguous byte buffer + uint32 line starts
+- lexical window identity: fixed 16-byte two-hash key
+- lexical source buffers released before token indexing
+- token coordinates: uint32 with overflow rejection
+- Gram: exactly 16 bytes (compile-time assertion)
+- Anchor: exactly 8 bytes (compile-time assertion)
+- no cold duplicate all-file anchor-shard lifetime
+- window cache: DRYC_WINDOWS_V3 / windows-v3
+- anchor cache: DRYCAN02 / anchors-v2
+
+Platform/native capability evidence
+-----------------------------------
+`dryc doctor --ascii` on this host reports:
+- platform: linux
+- transaction commit: POSIX flock + fsync(file,parent-directory) commit barrier
+- native Clang LibTooling: not found at build time
+
+DRYC_REQUIRE_CLANG=ON was explicitly probed and configuration failed closed,
+because LLVM/Clang development packages are not installed on this packaging host.
+No native LibTooling runtime claim is made from this machine. The maintained
+LLVM 18/22/23 native CI matrix owns that proof surface.
+
+Windows implementation is real Win32 code (LockFileEx, FlushFileBuffers,
+MoveFileExW, console/TTY handling) and the repository contains a native
+windows-2022 matrix for both MSVC and clang-cl. This Linux packaging host cannot
+execute a Windows .exe, so no local Windows-kernel execution claim is made.
+
+Package rule
+------------
+The final source archive must contain no build directory, .dryc state, CMake
+cache, object/library products, or Python bytecode. The exact tarball is then
+fresh-extracted and must pass `python test.py` before its SHA-256 is frozen.

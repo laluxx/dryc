@@ -1,0 +1,84 @@
+Cycle 12 verification record
+============================
+
+Version
+  dryc 0.12.0
+
+Toolchains
+  gcc (Debian 14.2.0-19) 14.2.0
+  clang++ 17.0.0
+  cmake 3.31.6
+  ninja 1.12.1
+
+Release matrices
+  GCC 14 Release, strict warnings-as-errors: 5/5 CTest PASS
+  clang++ 17 Release, strict warnings-as-errors: 5/5 CTest PASS
+  clang++ 17 Debug, ASan + UBSan, strict warnings-as-errors: 5/5 CTest PASS
+
+Tests
+  dryc_tests                       PASS
+  dryc_benchmark_smoke             PASS
+  dryc_cli_smoke                   PASS
+  dryc_explorer_smoke              PASS
+  dryc_incremental_oracle_smoke    PASS
+
+Incremental oracle adversary
+  cold                             PASS
+  hot                              PASS
+  modify source                    PASS
+  add source                       PASS
+  remove source                    PASS
+  corrupt windows-v2 shard         PASS
+  corrupt tokens-v1 shard          PASS
+  project config attempts to set verify_incremental=false while invoking `dryc oracle`
+                                   PASS (command still performs oracle)
+
+PTY terminal contract
+  inline explorer                  PASS
+  alternate-screen explorer        PASS
+  live search                       PASS
+  cursor restoration               PASS
+  TTY truecolor help               PASS
+  repeated explorer PTY x5         PASS
+
+Machine contracts
+  dryc.cli.v3                      JSON PASS
+  dryc.scan.v8                     JSON PASS
+  dryc.configuration.v2            JSON PASS
+  dryc.incremental-oracle-run.v1   JSON PASS
+
+Production build
+  BUILD_TESTING=OFF                PASS
+  cmake --install                  PASS
+  installed bin/dryc --version     dryc 0.12.0
+
+Workflow/source hygiene
+  shell scripts `bash -n`          PASS
+  Python helper compile            PASS
+  workflow YAML parse              PASS
+  Markdown source docs             0
+
+Native Clang
+  DRYC_REQUIRE_CLANG=ON fails explicitly on this packaging host because LLVM/Clang
+  development CMake packages are unavailable. Native runtime success is not claimed
+  locally. Cycle 12 native CI is configured for LLVM 14 and LLVM 18, and native smoke
+  now includes the incremental oracle.
+
+Real Monads parser corpus
+  See artifacts/cycle-12-monads-smoke.txt and oracle JSON artifacts.
+
+Release staging
+  explicit regular-file/directory/symlink copier
+  Markdown files                   0
+  .dryc directories                0
+  build directories                0
+  Python bytecode/cache            0
+  Org documents in docs/          25
+
+Exact staged tree
+  fresh GCC Release build          PASS
+  fresh CTest                      5/5 PASS
+  fresh BUILD_TESTING=OFF build    PASS
+  fresh cmake --install            PASS
+  installed dryc --version         dryc 0.12.0
+  generated .dryc state in source  0

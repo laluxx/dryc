@@ -1,0 +1,259 @@
+#+title: dryc Incremental Analysis Contract
+
+* Purpose
+
+=dryc= should eventually react to a small edit by reconsidering only the semantic
+subgraph that can actually be affected.  Cycle 11 establishes the auditable frontier
+used to reach that goal.
+
+* Current pipeline
+
+#+begin_example
+  persisted graph
+       │
+       ├── source identities
+       ├── TU → dependency edges
+       ├── symbol/call edges
+       └── finding locations/roles
+       │
+       ▼
+  compare current tree
+       │
+       ▼
+  source delta
+       │
+       ▼
+  affected TUs
+       │
+       ▼
+  affected symbols
+       │
+       ▼
+  reverse callers (--call-depth)
+       │
+       ▼
+  affected findings / reusable findings
+#+end_example
+
+The result is exposed by =dryc changes= and =dryc.incremental-plan.v2=.
+
+* Correctness rules
+
+1. Missing project memory means no incremental claim; the user must scan first.
+2. Changed/removed C files directly affect their TU.
+3. A header recorded as a dependency affects every TU that observed it.
+4. New headers are conservative because they can alter include-path resolution.
+5. A lexical graph has no compiler include truth; any header edit therefore widens
+   to every known TU.
+6. Reverse callers are expanded only to the requested =--call-depth= and that depth
+   is emitted in the plan.
+7. Findings outside the frontier are called *reusable* only as graph relationships;
+   a normal lexical scan still rebuilds global clone candidate/fusion truth.
+
+* Native semantic cache preflight
+
+Native TU cache reuse has two layers:
+
+- persisted shard dependency content checks;
+- current compiler dependency scan against the actual TU command.
+
+The second layer exists to catch dependency-set changes such as a new project-local
+header shadowing another include target.  Failure or mismatch reparses.  It never
+silently reuses a shard because dependency scanning was unavailable at runtime.
+
+Counters:
+
+- =dependency_preflight_scans=;
+- =dependency_preflight_invalidations=;
+- =dependency_preflight_failures=;
+- =translation_units_reused=;
+- =translation_units_reparsed=.
+
+* Cache versus evidence
+
+A semantic shard is disposable acceleration state.  Its reuse decision can be
+supported by evidence, but the shard itself is never acceptance authority.
+Deleting caches may cost time; it must not change findings or gate policy.
+
+* Next boundary
+
+The remaining major step is *incremental global finding maintenance*: replacing only
+findings whose occurrence/symbol region intersects the affected frontier while
+retaining an invariant-equivalent canonical result to a clean whole-project scan.
+That needs a differential oracle before it becomes a release claim.
+
+* Cycle 12 — contribution shards and a clean-scan oracle
+
+Cycle 12 introduces an explicit differential correctness mechanism instead of making
+partial-update speed itself the proof.
+
+=dryc oracle= and =dryc scan --verify-incremental= run the normal cached path and an
+independent clean recomputation with acceleration disabled.  =compare_finding_graphs=
+canonicalizes the two outputs and compares semantically relevant finding fields plus
+verified clone surface and advisory potential.
+
+The new detector-input persistence layer is:
+
+#+begin_example
+  source contents
+       │
+       ├── windows-v3      exact / normalized lexical windows
+       ├── tokens-v1       normalized token streams
+       └── semantic-v1     native Clang TU facts
+               │
+               ▼
+       current contribution set
+               │
+               ▼
+       global candidate/fusion pass
+               │
+               ▼
+       canonical finding graph
+#+end_example
+
+Only the contribution layer is incrementally maintained in Cycle 12.  The final
+candidate/fusion pass remains global.  This is an intentional intermediate state:
+the clean oracle is built *before* partial canonical-graph splicing.
+
+Window contributions are content/config-addressed and checksummed.  Byte-identical
+files may reuse the same contribution calculation, but current file identity is
+reattached when contributions enter a scan.  Corrupt or incompatible shards are
+recomputed.
+
+The release smoke mutates, adds, removes, and corrupts contribution state and requires
+cached output to equal clean recomputation after every transition.
+
+Machine fields under =incremental= expose whether an old project graph exists, how many
+source changes were observed, how many findings fall inside the reconsideration
+frontier, how many are planned reusable, and the oracle verdict/fingerprint.
+
+* Differential truth rule
+
+A future partial finding updater must satisfy:
+
+#+begin_example
+  canonicalize(incremental_update(previous, change))
+      ==
+  canonicalize(clean_scan(current_tree))
+#+end_example
+
+for every supported edit class in the differential test corpus.  On ambiguity,
+unsupported state, cache corruption, or oracle mismatch, the safe action is a clean
+reconstruction—not a guessed incremental result.
+
+* Cycle 13 — transactional canonical support maintenance
+
+Cycle 13 moves the incremental boundary from detector inputs into final canonical
+finding maintenance.
+
+The optimized path persists per-finding support signatures under
+=.dryc/cache/canonical-v7/current.idx=.  A retained finding is reusable only while all
+of its supporting raw contributions remain present.  New or missing support seeds a
+dirty set.  Dirty support is fused provisionally; retained findings are invalidated
+only when the *actual canonical fusion predicate* says they could interact with dirty
+work.  Their support is added and the closure repeats to a fixed point.
+
+This deliberately replaces an earlier coarse physical-component design.  Physical
+source buckets are useful for candidate lookup and visualization, but they chained too
+many unrelated findings together to be a useful recomputation unit.
+
+The clean oracle now uses a separate global full-fusion implementation.  This is a
+critical independence rule: an incremental implementation must not validate itself
+against another run of the same partitioning algorithm.
+
+Machine evidence is exposed through =canonical_maintenance= in =dryc.scan.v10= and
+=dryc.incremental-oracle-run.v2=.  Persisted run history is =dryc.run.v5=.
+
+The release invariant is now:
+
+#+begin_example
+  maintained supported-finding graph
+      == independent global full fusion
+#+end_example
+
+The Monads one-line-edit stress case retains 1,808/1,813 final findings and rebuilds
+5 while the independent oracle remains equal.
+
+* Cycle 14 — differential token retrieval
+
+The token retrieval front-end now maintains content-addressed =anchors-v2= shards and
+one checksummed =retrieval-v1= generation containing the complete uncapped candidate
+set.  An ordinary modified file reuses unchanged file anchors and normally
+reconsiders only pairs touching that file.  Untouched pairs are widened only when an
+anchor group's high-frequency suppression status changes.
+
+File-set additions/removals deliberately trigger full retrieval regeneration in this
+cycle because established token-candidate fingerprints still contain deterministic
+file indexes.  Partial reuse across index renumbering caused oracle divergence and was
+rejected.
+
+Machine evidence is =dryc.scan.v10= plus =token_index.retrieval= and
+=dryc.incremental-oracle-run.v3=.  The independent clean oracle remains the authority.
+
+* Cycle 16 — path-stable retrieval and reverse support
+
+Token candidate identity now uses normalized source paths instead of transient numeric
+file indexes.  Add/remove/rename can therefore preserve unrelated candidates while the
+suppression-boundary widening rule remains conservative.  Differential retrieval tests
+every file-set transition against clean recomputation.
+
+Project graph v3 persists raw detector-support identities, source paths, kinds, and
+semantic roles.  =dryc.incremental-plan.v3= reports =total_detector_support= and
+=affected_detector_support= from the source/TU/symbol frontier.  This is planning
+evidence; independent full fusion remains the correctness authority.
+
+* Cycle 17 — replay authority and measured execution
+
+Reverse support is now execution authority only for proven-unchanged detector inputs.
+The canonical v9 snapshot journals raw contributions and the project graph persists the
+lexical/semantic detector-contract fingerprints that produced them.  A hot scan may
+replay a detector family only when source inputs are unchanged, its contract fingerprint
+matches, and the required immutable generation validates.
+
+Source edits deliberately remain conservative in this cycle: the affected support set
+predicts future work but does not yet authorize arbitrary component slicing.  Any
+uncertainty executes the detector normally.
+
+=dryc.incremental-plan.v4= separates:
+
+- current predicted affected support;
+- last transaction predicted support;
+- last actual support invalidations;
+- last actual canonical contributions rebuilt; and
+- raw detector contributions replayed/executed.
+
+The independent clean oracle remains the acceptance authority for the replay smoke and
+all differential edit tests.
+
+* Cycle 18 — dirty reverse-support closure
+
+=dryc.incremental-plan.v5= is now execution authority for lexical/indexed-token dirty
+work only when its affected support identities can be reconciled with the committed
+canonical raw-contribution journal.  Unaffected contributions are replayed; affected
+current contributions are admitted when they touch the source/TU/symbol frontier or
+carry the stable fingerprint of previously affected support.
+
+That fingerprint rule preserves removal semantics: after one occurrence disappears,
+the surviving contribution can still be rebuilt even though none of its remaining
+locations is the changed path.  Lexical grouping itself is restricted to frontier or
+previously affected keys; token retrieval already reconsiders only changed-file pairs.
+
+Any missing support/journal/contract evidence falls back.  Edited-source native
+CloneDetector slicing is intentionally not authorized without real SDK proof, although
+its TU semantic shards remain differential.  The clean independent oracle remains the
+acceptance gate for challenged partial executions.
+
+* Cycle 19 — native TU closure and detector work budgets
+
+=dryc.incremental-plan.v6= extends the Cycle-18 support proof with measurable work and a
+native translation-unit semantic boundary.  Native semantic support slicing is
+authorized only when every TU reparsed by dependency/shard validation belongs to the
+persisted affected-TU frontier and the semantic raw-support journal is complete.
+Unaffected semantic shards/contributions are replayed; CloneDetector work occurs only in
+reparsed TUs.  A dependency-triggered reparse disables hot semantic replay even when the
+main source tree otherwise appears unchanged.
+
+The persisted execution record now distinguishes predictions from work actually done:
+lexical keys, token pairs, semantic TUs, and native function bodies submitted to
+CloneDetector.  These are optimization evidence only.  The clean global oracle remains
+correctness authority, and uncertainty still falls back.

@@ -1,0 +1,198 @@
+#+title: dryc Cycle 10 — Persistent reverse graph and reproducible CLI contracts
+
+* Theme
+
+Cycle 10 moves dryc from “persistent scans” toward a durable project-intelligence
+surface and makes configuration/help reproducible enough for both humans and agents.
+
+The central rules are:
+
+#+begin_quote
+A persisted graph may answer questions only while it still matches the source tree.
+
+CLI > environment > project settings > built-in defaults.
+
+Help, completions, typo suggestions, and machine CLI discovery must share one public
+option registry rather than drifting independently.
+#+end_quote
+
+* Persistent project graph
+
+A recorded scan now writes =.dryc/graph-v1.idx=.
+
+The graph records:
+
+- source identities;
+- semantic functions and symbol identities when native Clang supplied them;
+- direct call edges;
+- compiler-observed dependency edges;
+- canonical findings and all physical occurrences;
+- semantic-role relationships used by findings.
+
+=dryc graph [path]= reads this graph without reparsing.  JSON schema is
+=dryc.project-graph.v1=.
+
+The graph is historical/reusable project knowledge, not a disposable token cache.
+Before serving memory-only impact queries dryc validates freshness against the
+tracked source tree.  Changed, removed, or newly added C/header files make the graph
+stale.
+
+* Memory-only impact
+
+New:
+
+#+begin_src sh
+dryc impact include/parser.h . --memory
+dryc impact include/parser.h . --memory --format json
+#+end_src
+
+A fresh graph can answer the blast-radius query without rescanning.  A stale graph is
+rejected with an explicit request to scan again.  Stale intelligence is never served
+as if it were current truth.
+
+* Project configuration
+
+Analysis/presentation configuration is intentionally separate from verification
+authority:
+
+- =.dryc/settings= — analysis, retrieval, terminal, exclusions, dependency display;
+- =.dryc/config= — build/test verification commands.
+
+New commands:
+
+#+begin_src sh
+dryc config show .
+dryc config show . --format json
+dryc config init .
+dryc config init . --force
+#+end_src
+
+Settings precedence is:
+
+#+begin_example
+CLI > environment > project settings > built-in defaults
+#+end_example
+
+=dryc config show= reports both effective values and their origin.  Machine schema is
+=dryc.configuration.v1=.  Relevant origin information is also carried into analysis
+settings so an agent can reproduce how a finding was produced.
+
+Supported environment overrides include =DRYC_BACKEND=, =DRYC_CACHE=,
+=DRYC_RECORD=, token-index tuning, terminal modes, =DRYC_COMPDB=, =DRYC_EXCLUDE=,
+and =DRYC_CONFIG=.
+
+* CLI registry and machine discovery
+
+Cycle 10 introduces a declarative public option registry used by:
+
+- exhaustive human help;
+- known-option/typo suggestions;
+- bash/zsh/fish completion generation;
+- the machine-readable CLI manifest.
+
+The parser remains explicit C++ code.  This cycle does *not* claim that parsing is
+generated from the registry.  Regression tests keep the two surfaces aligned.
+
+New:
+
+#+begin_src sh
+dryc --help-json
+dryc scan --help-json
+#+end_src
+
+The schema is =dryc.cli.v1=.  It reports commands, usage, descriptions, option groups,
+spellings, defaults, configuration precedence, and exit-status meanings.  This is
+intended for coding agents and other tooling that should not scrape ANSI terminal
+help.
+
+Shell completion is generated from the same command/option registry:
+
+#+begin_src sh
+dryc completion bash
+dryc completion zsh
+dryc completion fish
+#+end_src
+
+* Mission impact hints without authority expansion
+
+Mission schema becomes =dryc.mission.v2=.
+
+A mission still authorizes only the files containing the target finding.  The new
+=suggested_files= list is advisory and may include files related through reverse
+include/call relationships.  It exists to help a human understand when a safe
+refactor may require a broader mission.
+
+An agent cannot use suggestions to widen its own scope.
+
+Both =.dryc/settings= and =.dryc/config= are protected mission state.  Changing
+detector parameters or verification commands while a mission is active is therefore
+scope/authority drift rather than a legitimate way to obtain green.
+
+* Machine schema revisions
+
+Cycle 10 currently uses:
+
+- =dryc.scan.v6=;
+- =dryc.agent-brief.v6=;
+- =dryc.finding-evidence.v5=;
+- =dryc.mission.v2=;
+- =dryc.project-graph.v1=;
+- =dryc.configuration.v1=;
+- =dryc.cli.v1=.
+
+Run snapshots remain =dryc.run.v4=.
+
+* Strict-build lesson
+
+The first strict Cycle-10 build failed because a graph field was named =concept=.
+=concept= is a C++20 keyword.  It was renamed =concept_label= rather than weakening
+the language level or warning contract.
+
+This is the second time the project history has caught a C++20 keyword collision;
+the lesson is simple: strict multi-toolchain builds are useful, even for very plain
+C++.
+
+* Verification contract for the cycle
+
+The release gate requires:
+
+- warnings-as-errors under GCC and clang++ fallback builds;
+- CTest CLI/unit/benchmark suites;
+- sanitizer build;
+- valid JSON for CLI/config/graph/scan/evidence surfaces;
+- fresh/stale persisted-graph behavior;
+- Monads parser stress corpus;
+- a clean staged-tree rebuild;
+- zero Markdown documentation;
+- zero generated =.dryc= or build state in the source archive.
+
+The packaging host still cannot honestly execute native LibTooling because its LLVM
+Clang development SDK is absent.  The user's LLVM-enabled machine remains the native
+runtime gate; native claims must not be inferred from fallback success.
+
+* Final release verification
+
+Cycle 10 passed GCC 14.2 Release and clang++ 17 Release with
+=-Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror=.  The project now has a
+first-class =DRYC_ENABLE_SANITIZERS= CMake option; the clang Debug build passed
+AddressSanitizer + UndefinedBehaviorSanitizer tests.
+
+The real Monads =wisp.c + reader.c= corpus remained stable at:
+
+#+begin_example
+24,388 LOC
+1,815 canonical findings
+2,590 verified clone-surface LOC
+17,718 advisory reduction-potential LOC
+first lexical scan   ~0.63 s / ~31 MB RSS
+cached lexical scan  ~0.60 s / ~29 MB RSS
+#+end_example
+
+Sanitizer analysis produced the same finding/metric tuple.  A pseudo-TTY help smoke
+observed 76 truecolor escape sequences and the workflow/discovery sections, so the
+terminal help path itself—not only redirected plain output—was exercised.
+
+The packaging host still lacks LLVM/Clang development CMake packages.  A
+=-DDRYC_REQUIRE_CLANG=ON= configure was verified to fail explicitly rather than
+silently fall back.  Native Clang execution remains a required test on the user's
+LLVM-enabled machine.

@@ -1,0 +1,101 @@
+#+title: dryc testing contract
+
+* One entry point
+
+The supported developer/release entry point is:
+
+#+begin_src sh
+python test.py
+#+end_src
+
+The runner is cross-platform Python.  It does not replace CTest; it makes CTest easier to
+execute correctly and consistently.
+
+* Runner phases
+
+1. configure CMake;
+2. enable =BUILD_TESTING= and =DRYC_WARNINGS_AS_ERRORS=;
+3. build the requested configuration;
+4. discover registered tests with =ctest --show-only=json-v1=;
+5. execute every selected test independently;
+6. render colored pass/fail symbols and timings;
+7. print captured CTest output for failures;
+8. return non-zero if configure, build, discovery, or any test fails.
+
+No static list of tests exists in =test.py=.  CTest remains authoritative, which means a
+new =add_test= automatically becomes part of the default project gate.
+
+For ordinary tests, the runner executes the command resolved from CTest's JSON manifest
+directly while honoring working directory, timeout, and environment properties.  If a
+test uses an advanced CTest property that the thin runner does not model, that test is
+delegated back to =ctest -R=.  CTest therefore remains the semantic fallback as well as
+the registry.
+
+* Useful commands
+
+#+begin_src sh
+python test.py --clean
+python test.py --config Debug
+python test.py --generator Ninja --cmake-arg=-DDRYC_ENABLE_CLANG=OFF
+python test.py --require-clang
+python test.py --match 'memory|transaction'
+python test.py --exclude native
+python test.py --verbose
+python test.py --no-color
+#+end_src
+
+=NO_COLOR= disables color as well.
+
+* Platform-specific suite ownership
+
+The default runner means "every CTest test registered for this build and platform."
+
+Portable Python/unit gates are registered on Windows and POSIX.  Historical POSIX
+adversaries implemented as Bash remain POSIX-only.  Native Clang unit tests appear only
+when the native backend compiled successfully.  The Cycle 21/22 RSS gate is registered on
+normal builds for every platform and intentionally omitted when sanitizers are enabled.
+
+This distinction is visible in CTest discovery; the runner does not silently pretend an
+unregistered capability was tested.
+
+* Release requirement
+
+The working tree passing is necessary but not sufficient.  A packaged cycle must extract
+the final tarball into a new directory and run the same entry point from that extraction.
+Only then should the archive hash be frozen.
+
+* Test families
+
+The suite currently covers, depending on platform/backend:
+
+- core C++ invariants;
+- CLI machine/human contracts;
+- benchmark fixtures;
+- explorer smoke behavior;
+- independent incremental oracle equality;
+- differential token retrieval;
+- detector replay and dirty partial execution;
+- transaction hard-crash recovery;
+- transaction audit/GC and compaction;
+- writer concurrency/stale-parent handling;
+- retention policy;
+- detector work budgets;
+- Windows path/console/transaction portability;
+- peak-RSS memory budgets;
+- Clang dependency-scanner compatibility shapes;
+- native semantic behavior when LibTooling is present.
+
+* Sanitizers
+
+ASan/UBSan builds deliberately do not register =dryc_memory_footprint_smoke=.  Sanitizers
+change allocation size and lifetime by design, so applying a production RSS threshold to
+a sanitizer process would test the sanitizer runtime rather than dryc's production memory
+contract.
+
+* Cycle 22 CI unification
+
+Cycle 22 removes parallel CI recipes for ordinary configure/build/test work.  Quality,
+sanitizer, Windows MSVC/clang-cl, and native Clang jobs all invoke =test.py=, passing only
+their toolchain-specific CMake arguments.  CTest remains the canonical registry beneath
+that entry point.  This makes the local release command and CI execute the same suite
+contract instead of two similar but independently drifting workflows.

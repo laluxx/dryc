@@ -1,0 +1,56 @@
+name: native-clang
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  native-clang:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Clang 18 proves the native backend still degrades cleanly when the
+          # moved dependency-scanner API is not available.
+          - os: ubuntu-24.04
+            llvm: 18
+            source: distro
+          # Clang 22 is the real-world pre-options API reported against Cycle 14.
+          - os: ubuntu-24.04
+            llvm: 22
+            source: apt-llvm
+          # Clang 23 is the options-based API. Keep both generations native.
+          - os: ubuntu-24.04
+            llvm: 23
+            source: apt-llvm
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y build-essential cmake ninja-build python3 wget ca-certificates
+      - name: Enable apt.llvm.org
+        if: matrix.source == 'apt-llvm'
+        run: |
+          wget -q https://apt.llvm.org/llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh ${{ matrix.llvm }}
+      - name: Install LLVM/Clang ${{ matrix.llvm }} development SDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang-${{ matrix.llvm }} llvm-${{ matrix.llvm }}-dev \
+            libclang-${{ matrix.llvm }}-dev clang-tools-${{ matrix.llvm }}
+      - name: Complete native Clang suite
+        env:
+          LLVM_CONFIG: llvm-config-${{ matrix.llvm }}
+        run: |
+          llvm_dir="$(llvm-config-${{ matrix.llvm }} --cmakedir)"
+          llvm_prefix="$(llvm-config-${{ matrix.llvm }} --prefix)"
+          clang_dir="$llvm_prefix/lib/cmake/clang"
+          python3 test.py --clean --build-dir build-native --generator Ninja --require-clang \
+            --cmake-arg=-DLLVM_DIR="$llvm_dir" \
+            --cmake-arg=-DClang_DIR="$clang_dir"
+      - name: Doctor capability evidence
+        run: ./build-native/dryc doctor --ascii
+      - name: Native semantic + oracle smoke
+        run: ./scripts/native-smoke.sh build-native

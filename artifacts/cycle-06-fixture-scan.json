@@ -1,0 +1,53 @@
+{
+  "schema": "dryc.scan.v4",
+  "report": {
+  "root": "/mnt/data/dryc-cycle-06-work/dryc-cycle-06/benchmarks/fixtures/type2-positive",
+  "files": 2,
+  "lines": 16,
+  "bytes": 244,
+  "source_tree_fingerprint": "531fd66f0b77b02e",
+  "analysis_fingerprint": "d3a6be687d09ba65",
+  "duplicate_surface_lines": 0,
+  "candidate_removable_lines": 8,
+  "findings_total": 1,
+  "clusters_shown": 1,
+  "token_index": {"tokens": 68, "grams": 14, "anchors": 2},
+  "analysis": {
+    "backend": "lexical",
+    "available": true,
+    "detail": "lexical fallback; native Clang backend unavailable in this build",
+    "compilation_database": "/mnt/data/dryc-cycle-06-work/dryc-cycle-06/build/compile_commands.json",
+    "compilation_database_fingerprint": "",
+    "toolchain_identity": "",
+    "translation_units": 0,
+    "functions": 0,
+    "macro_expansions": 0,
+    "native_clone_groups": 0,
+    "token_provenance_files": 0
+  },
+  "token_provenance": [],
+  "clusters": [
+    {"id": 1, "kind": "token-indexed", "concept": "indexed normalized token region", "fingerprint": "d892a5e99a950b2d", "correspondence_key": "b8684a82a98fb652", "lines": 8, "estimated_removable_lines": 8, "confidence": 0.87, "evidence_kinds": ["token-indexed"], "signals": ["normalized-c-tokens", "rolling-kgram", "winnowing", "inverted-index", "diagonal-extension", "maximal-extension"], "risk_flags": [], "locations": [{"path": "/mnt/data/dryc-cycle-06-work/dryc-cycle-06/benchmarks/fixtures/type2-positive/a.c", "line_begin": 1, "line_end": 8}, {"path": "/mnt/data/dryc-cycle-06-work/dryc-cycle-06/benchmarks/fixtures/type2-positive/b.c", "line_begin": 1, "line_end": 8}]}
+  ]
+},
+  "run": {
+  "schema": "dryc.run.v4",
+  "run_id": "20260817T182454-689178Z",
+  "created_utc": "2026-08-17T18:24:54Z",
+  "root": "/mnt/data/dryc-cycle-06-work/dryc-cycle-06/benchmarks/fixtures/type2-positive",
+  "backend": "lexical",
+  "source_tree_fingerprint": "531fd66f0b77b02e",
+  "analysis_fingerprint": "d3a6be687d09ba65",
+  "compilation_database_fingerprint": "",
+  "toolchain_identity": "",
+  "files": 2,
+  "lines": 16,
+  "bytes": 244,
+  "clusters": 1,
+  "duplicate_surface_lines": 0,
+  "candidate_removable_lines": 8,
+  "candidate_fingerprints": ["d892a5e99a950b2d"],
+  "candidate_correspondence_keys": ["b8684a82a98fb652"]
+},
+  "delta": {"available":false,"against_run_id":"","lines":0,"bytes":0,"clusters":0,"duplicate_surface_lines":0,"candidate_removable_lines":0,"new_candidates":0,"unchanged_candidates":0,"updated_candidates":0,"absent_candidates":0,"analysis_compatible":true}
+}

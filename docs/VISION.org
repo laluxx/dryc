@@ -1,0 +1,69 @@
+#+title: dryc vision
+
+* Purpose
+
+=dryc= is an instrument for semantic source compression.
+
+#+begin_example
+SCAN → RANK → UNDERSTAND → REFACTOR → VERIFY → COMPRESS
+  ↑                                              │
+  └──────────────────────────────────────────────┘
+#+end_example
+
+A user should be able to run it for years on a living C codebase.  Each accepted refactor should remove duplicated implementation or duplicated knowledge while preserving behavior.
+
+* What dryc is not
+
+- not a generic linter;
+- not a formatter;
+- not an unconstrained code-generation agent;
+- not a theorem prover disguised as a refactoring tool;
+- not a clone detector that equates textual similarity with semantic equivalence.
+
+* Semantic compression
+
+The project distinguishes several increasingly difficult classes of duplication:
+
+1. exact textual clones;
+2. lexically normalized clones;
+3. typed AST structural clones;
+4. CFG/behavior-shape clones;
+5. duplicated implementation infrastructure;
+6. duplicated knowledge: two places independently encoding the same language or system rule.
+
+The highest-value result is often category 6.
+
+* The agent contract
+
+The future agent receives one cluster and a narrow constitution:
+
+- remove the duplication represented by this cluster;
+- preserve behavior;
+- do not redesign unrelated code;
+- do not add features;
+- prefer deletion over abstraction when equivalent;
+- do not inflate the codebase through generic frameworks;
+- keep public interfaces stable unless the cluster itself requires change;
+- stop when correctness cannot be established.
+
+The model proposes.  Deterministic tooling verifies.
+
+* Visual instrument
+
+The terminal is the primary human interface.
+
+The desired experience is closer to a modern interactive development instrument than classical compiler output:
+
+- retained live state instead of status-line spam;
+- visible transformation from source to syntax to identities to clusters;
+- spatial source maps;
+- confidence and verification strength shown separately;
+- high-signal motion only while work is actually happening;
+- sparse hierarchy and negative space;
+- truecolor when available;
+- Unicode density and graph glyphs where they encode information;
+- OSC 8 links for navigable source locations;
+- graceful monochrome and non-TTY output;
+- stable JSON beneath every visual report.
+
+Beauty is not an excuse to hide uncertainty.  The UI must make uncertainty easier to see.

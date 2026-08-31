@@ -1,0 +1,53 @@
+dryc Cycle 05 verification
+Date: 2026-08-17
+
+Build matrix
+============
+
+GCC 14.2.0 / Release / Clang backend OFF
+  -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror
+  build: PASS
+  ctest: 1/1 PASS
+
+clang++ 17.0.0 / Release / Clang backend OFF
+  same warning contract
+  build: PASS
+  ctest: 1/1 PASS
+
+clang++ 17.0.0 / Debug / ASan + UBSan
+  build: PASS
+  ctest: 1/1 PASS
+
+Additional checks
+=================
+
+scripts/*.sh syntax: PASS
+Markdown documentation files: 0
+JSON scan parse: PASS
+Baseline authority smoke:
+  baseline without --accept: rejected (exit 1)
+  non-interactive baseline without supervisor authority: rejected (exit 1)
+  DRYC_ALLOW_BASELINE_WRITE=1 + --accept: PASS
+  baseline ledger entry created: PASS
+  guard against accepted baseline: PASS
+
+Canonical finding regression tests include:
+  presentation cap does not alter full finding graph: PASS
+  presentation cap does not alter clone surface: PASS
+  presentation cap does not alter analysis identity: PASS
+  evidence fusion preserves all physical occurrences: PASS
+  third duplicate increases clone surface and fails guard: PASS
+  unique correspondence may become updated: PASS
+  ambiguous correspondence is never guessed: PASS
+
+Native Clang environment
+========================
+
+The current host has clang++ but does not provide llvm-config, LLVMConfig.cmake,
+ClangConfig.cmake, or the Clang development AST headers required to link the
+LibTooling backend. scripts/configure-native-clang.sh correctly refuses this
+state instead of silently falling back when native Clang is required.
+
+Cycle 05 ships a native-Clang CI workflow, container definition, configure
+script, and native smoke project, but that native branch was not linked or
+runtime-executed on this host.

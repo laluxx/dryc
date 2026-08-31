@@ -1,0 +1,1 @@
+clang dependency-scanner compatibility smoke: options + constructor APIs ok

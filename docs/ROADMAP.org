@@ -1,0 +1,529 @@
+#+title: dryc technical roadmap
+
+* Phase A — trustworthy observation
+
+Status: mature foundation; still benchmark-hardening.
+
+- run history and explicit accepted baseline;
+- append-only baseline provenance ledger;
+- full canonical finding graph independent of presentation limits;
+- unique physical clone-surface metric;
+- stable/updated finding correspondence;
+- regression guard;
+- bounded agent brief;
+- lexical fallback;
+- terminal + JSON surfaces.
+
+* Phase B — production semantic substrate
+
+Status: active.
+
+Completed in source:
+
+- Clang =CloneDetector= Type-II signal;
+- typed AST/CFG/call/effect fingerprints;
+- USR-backed declaration identity;
+- macro expansion/risk tracking;
+- semantic compilation-command identity;
+- Clang toolchain identity;
+- cross-signal evidence fusion;
+- reproducible native-Clang configure/smoke/CI definitions.
+
+Remaining:
+
+- execute and maintain a real LLVM-version CI matrix;
+- spelled/expanded token provenance through =syntax::TokenBuffer=;
+- cross-TU canonical semantic graph;
+- replace fixed lexical windows with a scalable indexed token candidate engine;
+- persistent indexed finding store for very large repositories.
+
+* Phase C — duplicated knowledge
+
+Status: first conservative tier exists.
+
+- responsibility fingerprints from types, calls, CFG, effects, dataflow and source role;
+- cheap candidate narrowing before expensive reasoning;
+- LLM classifier/explainer over bounded candidate bundles, never sole discoverer;
+- reviewed C duplicated-knowledge benchmark with adversarial negatives;
+- cross-translation-unit responsibility graph;
+- alias/escape/read-write facts before stronger equivalence claims.
+
+* Phase D — supervised refactoring
+
+- structured edits through Clang Transformer/refactoring primitives;
+- one-finding transaction model;
+- before/after source graph;
+- patch-scope enforcement;
+- deterministic rollback.
+
+* Phase E — evidence
+
+Status: active.
+
+- project verifier configuration;
+- build/test adapters;
+- gate certificates;
+- source-tree/compile-command/toolchain provenance;
+- diagnostics and ABI/export checks;
+- sanitizer hooks;
+- CFG/dataflow precondition checks;
+- optional bounded translation validation where applicable;
+- VCS/CI-bound acceptance authority.
+
+* Phase F — ecosystem
+
+- SARIF export/import;
+- CI gate;
+- terminal-native interactive inspector;
+- editor/LSP links;
+- agent SDK and stable JSON schemas;
+- benchmark harness with published precision/recall/runtime;
+- reproducible corpora and performance baselines.
+
+* Cycle 06 target — macro truth and semantic correspondence
+
+- execute native Clang across maintained LLVM versions and repair API/version drift revealed by CI;
+- integrate spelled/expanded token provenance and macro rewrite safety;
+- make finding correspondence symbol-aware using USRs and semantic occurrence roles;
+- add an indexed lexical/token candidate engine that can replace fixed-window scaffolding without weakening the fallback;
+- build benchmark fixtures for exact, Type-II, near-miss, duplicated-knowledge positives, and adversarial negatives;
+- add SARIF output with fingerprints and baseline state;
+- attach finding-level evidence bundles to =inspect= / agent briefs;
+- prototype terminal-native interaction only where it improves navigation without sacrificing scrollback/copy/scriptability.
+
+* Cycle-06 update
+
+Phase B now includes a source-integrated spelled/expanded token provenance model, symbol-aware correspondence, indexed normalized-token retrieval, SARIF export, and finding evidence bundles.
+
+The next scaling boundary is no longer candidate generation alone.  Rebuilding token streams, candidate graphs, finding correspondence, and state arrays on every scan will eventually dominate large repositories.  Cycle 07 therefore promotes persistence/incrementality into the architecture rather than adding more detectors first.
+
+Near-miss token retrieval is advisory.  Regression truth must come from stronger evidence.  This distinction is now part of the product contract and should survive future detectors.
+
+* Cycle-07 update
+
+Phase A/B now include content-addressed normalized-token shards, per-finding append-only lifecycle journals, =status=/=trace= project-memory surfaces, and a conditional native semantic CTest that must execute whenever LibTooling is available.
+
+The native semantic index also carries explicit direct call edges; call-pattern hashes are no longer the only representation of those relationships.
+
+Persistence is intentionally split: acceleration cache is disposable, while runs/baselines/finding journals/evidence are project history.
+
+* Cycle 08 target — mission-aware semantic incrementality
+
+- persist semantic translation-unit shards keyed by source + compile command + Clang/toolchain + schema identity;
+- dependency-aware invalidation and selective TU reanalysis;
+- persist symbol/call relationships across scans;
+- introduce bounded path-sensitive read/write/escape facts for selected refactoring preconditions;
+- add mission manifests that pin target, allowed files, starting tree, baseline, analysis identity, and verification contract;
+- make =gate= detect out-of-scope edits and mission drift;
+- expose temporal/call/dependency context in the inspector;
+- run and maintain the native-Clang test matrix as a release requirement;
+- keep automatic rewriting supervised/off until mission and semantic evidence contracts are stable.
+
+* Cycle-08 update
+
+Mission-aware supervision, semantic TU shards, conservative header invalidation, and the first path-sensitive pointer-parameter precondition facts are now implemented.  The agent contract has a deterministic lifecycle and stale-green protection; a successful gate is not self-acceptance.
+
+The remaining incrementality bottleneck is dependency precision.  Header changes currently invalidate all tracked semantic TU shards because =dryc= does not yet persist a trustworthy include graph.  That is intentionally correct but coarse.
+
+* Cycle 09 target — dependency-aware semantic graph and interactive inspection
+
+- persist include/dependency edges and header digests so semantic invalidation reaches only affected translation units, preferably from Clang's dependency-scanning substrate rather than an ad-hoc include parser;
+- make symbols, calls, includes, findings, and evidence one persistent queryable graph;
+- expand bounded path-sensitive facts toward alias/escape/read-write preconditions where Clang can justify them;
+- add supervisor-controlled mission scope proposals/widening rather than allowing an agent to broaden scope itself;
+- make finding/mission history graph-queryable without rescanning unchanged source;
+- execute the native LLVM version matrix continuously and record toolchain-specific evidence compatibility;
+- build the first genuinely interactive retained inspector state machine while preserving inline/JSON/scriptable modes;
+- continue withholding automatic rewriting until native semantic facts, mission authority, and inspector/evidence contracts survive real projects.
+
+
+* Cycle-09 update
+
+Cycle 09 implements compiler-observed per-TU dependency edges, selective semantic
+shard invalidation for already-known dependencies, =deps=/=impact= project-graph
+queries, a dedicated CLI subsystem, exhaustive/focused help, and machine-visible
+effective analysis settings.
+
+The coarse Cycle-08 “any tracked header invalidates all TUs” rule is therefore
+retired for successfully observed native shards.
+
+* Cycle 10 target — persistent reverse graph and generated interface contract
+
+- evaluate/integrate Clang dependency scanning so stale TU discovery does not require
+  reparsing a full AST merely to learn dependencies;
+- persist reverse dependency edges and symbol/call/finding graph shards;
+- recompute findings incrementally from changed semantic regions instead of rebuilding
+  the complete canonical graph on every run;
+- allow missions to *propose* scope from impact but never let an agent self-authorize
+  widening;
+- introduce project configuration with explicit precedence and always emit the
+  effective configuration;
+- generate shell completion and man-page/reference material from one declarative
+  option schema so parser/help/docs cannot drift;
+- continue the retained interactive inspector using actual dependency/call/finding
+  topology;
+- deepen V3 path-sensitive precondition evidence;
+- keep automatic rewriting supervised/off until these graph and authority contracts
+  survive real projects.
+
+* Cycle 10 checkpoint — persistent reverse graph + reproducible interface
+
+Completed:
+
+- persisted project graph with source/function/call/dependency/finding relationships;
+- fresh/stale validation before memory-only graph queries;
+- =dryc graph= and =dryc impact --memory=;
+- project settings with explicit =CLI > environment > project > defaults= provenance;
+- strict separation between =.dryc/settings= and verification =.dryc/config=;
+- public option registry feeding exhaustive help, typo vocabulary, completion, and
+  machine CLI discovery;
+- =dryc --help-json= / =dryc.cli.v1=;
+- mission advisory impact suggestions without authority expansion.
+
+Still deliberately incomplete:
+
+- parser generation from the declarative option schema;
+- precise per-command option applicability in the machine manifest;
+- dependency scanning through Clang's dedicated dependency-scanning service;
+- persistent symbol/call/finding *incremental update* rather than whole-graph rewrite;
+- changed-region finding recomputation;
+- graph-query language;
+- final interactive/spatial inspector;
+- automatic rewriting.
+
+* Cycle 11 target — changed-region semantic recomputation
+
+The next cycle should make the persisted graph operational rather than merely reusable:
+
+1. refresh dependency identity without requiring full AST reconstruction where possible;
+2. map changed files -> affected TUs -> affected symbols -> affected findings;
+3. reuse unaffected finding/symbol relationships from project memory;
+4. add per-command applicability metadata to the CLI manifest and move parser/help
+   alignment closer to one schema;
+5. expose graph queries useful to humans and agents;
+6. make mission scope proposals derive from that affected-subgraph model;
+7. begin the retained interactive inspector state machine over real graph topology;
+8. keep rewriting supervised and disabled until those incremental/evidence contracts
+   survive native use.
+
+* Cycle 11 checkpoint — auditable recomputation frontier + executable CLI scope
+
+Completed:
+
+- =dryc changes= / =dryc.incremental-plan.v2= source → TU → symbol → finding frontier;
+- conservative lexical header widening rather than false dependency precision;
+- native dependency-directives preflight before semantic shard reuse when available;
+- explicit TU reuse/reparse and preflight scan/invalidation/failure counters;
+- =dryc query= directional project-memory selectors;
+- =dryc explore= retained interactive inspector with inline default, alternate opt-in,
+  live search, source context, and semantic call-degree context;
+- =dryc.cli.v2= command-scoped option applicability enforced by the parser;
+- machine-visible environment/value/action/exit-status contracts;
+- command-scoped shell completion;
+- pseudo-TTY release tests for interactive buffer/cursor behavior.
+
+Still deliberately incomplete:
+
+- global lexical finding graph is not incrementally spliced; whole-project fusion still
+  acts as the clean reference result;
+- persistent graph updates are still installed as complete snapshots;
+- native dependency-preflight branch still needs execution on the LLVM SDK matrix;
+- path-sensitive V3 facts are still narrow pointer/output-parameter facts;
+- explorer is retained and searchable but not yet a multi-pane topology/candidate-diff
+  workbench;
+- no automatic rewrite knife.
+
+* Cycle 12 target — differential incremental finding maintenance
+
+The next cycle should prove that partial updates are equivalent to clean scans before
+making them the default:
+
+1. persist source/token/finding contribution shards with enough identity to remove and
+   replace only contributions from the affected frontier;
+2. build a differential oracle: incremental result versus clean whole-project result;
+3. make =dryc scan --incremental= (or the eventual default policy) emit explicit reuse
+   statistics and fall back to clean reconstruction on uncertainty;
+4. update project-graph shards transactionally rather than rewriting opaque global
+   state without a journal;
+5. deepen function/dataflow relation identity and V3 preconditions;
+6. turn the explorer into a topology + before/after + evidence workbench while keeping
+   inline/scriptable alternatives;
+7. add an actual maintained native LLVM-version matrix;
+8. continue withholding unsupervised rewriting until differential incrementality and
+   native evidence survive real repositories.
+
+* Cycle 12 checkpoint — contribution incrementality + differential oracle
+
+Cycle 12 establishes the correctness harness required before canonical finding graph
+splicing becomes a release claim:
+
+- checksummed content/config-addressed lexical window contributions;
+- existing checksummed token contributions and native semantic TU contributions;
+- =dryc oracle= and =--verify-incremental=;
+- canonical finding-graph comparator that rejects semantic-field mutations, not only
+  finding-count differences;
+- adversarial mutate/add/remove/corrupt-cache CTest;
+- explicit reuse/rebuild/frontier metrics in machine output;
+- LLVM 14 / LLVM 18 native CI matrix;
+- project/environment/CLI provenance for oracle policy.
+
+The final candidate/fusion pass remains global.  This is intentional: the clean oracle
+is now the reference implementation against which partial canonical updates can be
+challenged.
+
+* Cycle 13 target — transactional canonical finding maintenance
+
+1. Persist detector-contribution identities and support edges from contributions to
+   canonical findings.
+2. Build an index from source/TU/symbol changes to affected canonical connected
+   components.
+3. Remove only affected components from the previous graph.
+4. Recompute contributions and fusion only for the affected closure plus required
+   comparison neighbors.
+5. Install the new graph transactionally with crash-safe recovery.
+6. Run clean-scan differential oracles continuously in tests and selectively as a
+   runtime canary.
+7. Require identical canonical result to clean reconstruction across an edit matrix.
+8. Visualize retained/invalidated/recomputed topology in the explorer.
+9. Keep fail-safe clean reconstruction on uncertainty.
+10. Continue withholding unsupervised rewriting until these invariants and native
+    semantic evidence survive real repositories.
+
+* Cycle 13 checkpoint — transactional supported-finding maintenance
+
+Completed:
+
+- stable raw-contribution support identities for canonical findings;
+- checksummed =canonical-v7= supported-finding snapshot;
+- fine-grained fixed-point invalidation through the actual fusion predicate;
+- retained findings reused verbatim outside the dirty support closure;
+- atomic snapshot installation;
+- independent global full-fusion reference implementation;
+- deterministic fusion ordering/tie-breaking;
+- =canonical_maintenance= scan/oracle evidence and =dryc.run.v5= history;
+- explorer fusion-retention visualization;
+- adversarial canonical-cache corruption coverage;
+- Monads one-line edit retaining 1,808/1,813 final findings while rebuilding 5 and
+  preserving oracle equality.
+
+Rejected during the cycle:
+
+- coarse bucket-connected components because one local edit rebuilt ~1,650 findings;
+- a tighter physical-overlap partition because it changed canonical semantics;
+- an oracle that reused the same component partitioner as the optimized path because
+  it was not independent enough to falsify that optimization.
+
+Still deliberately incomplete:
+
+- token-index candidate retrieval/frequency index is rebuilt globally;
+- project graph persistence is not yet a transactional edge store;
+- canonical transaction history is observed in runs but not yet a first-class evidence
+  journal with before/after support deltas;
+- V3 path-sensitive facts remain narrow;
+- no automatic rewrite knife.
+
+* Cycle 14 target — differential retrieval + transactional project intelligence
+
+1. Persist/update the token inverted index and cross-file candidate retrieval
+   differentially rather than rebuilding the retrieval universe on every scan.
+2. Persist source/symbol/call/dependency/finding/support edges in transactional shards
+   with explicit generations and recovery.
+3. Record canonical transactions as auditable evidence: retained/invalidated/new
+   support, before/after finding identities, and oracle verdict.
+4. Extend the edit oracle matrix to rename/move, compile-command, include-resolution,
+   macro, and mixed lexical/native transitions.
+5. Deepen bounded V3 dataflow evidence only where model completeness is explicit.
+6. Turn the explorer into a before → dirty closure → rebuilt topology workbench.
+7. Preserve full clean-scan fallback and independent oracle canaries.
+8. Continue withholding unsupervised rewriting until native and transactional evidence
+   survive broad real repositories.
+
+* Cycle 15 — native Clang compatibility as a release gate
+
+A real Clang 22 build exposed an API assumption in the dependency-scanner preflight:
+Cycle 14 used =DependencyScanningServiceOptions= even though Clang 22 still exposes the
+constructor form.  Cycle 15 prioritizes that field failure over expanding transaction
+scope.
+
+Shipped boundary:
+
+- CMake compile-feature detection for options vs constructor service APIs;
+- a dedicated dependency-scanner compatibility layer outside =semantic.cpp=;
+- synthetic regression compilation for both API generations;
+- doctor provenance naming the selected API;
+- native CI roles for Clang 18 fallback, Clang 22 constructor API, and Clang 23 options
+  API;
+- hot native smoke coverage requiring dependency preflight/reuse when supported.
+
+* Cycle 16 — unified project-intelligence transaction
+
+Shipped boundary:
+
+1. Path-stable retrieval candidate identity keeps unaffected candidates stable across
+   source-file add/remove/rename and checks every transition against the independent
+   clean oracle.
+2. Canonicalization persists reverse detector-support records (support identity, clone
+   kind, source paths, semantic roles); incremental plan v3 maps changed source/TU/
+   symbol closure back to affected support identities.
+3. Retrieval v2, canonical v8, graph v3, and transaction-v2 evidence are immutable
+   generations selected by one checksummed =intelligence-v1= manifest and one atomic
+   =current= pointer.
+4. Generation installation is fail-closed: referenced state must parse/checksum or be
+   repaired and revalidated before the manifest can commit.
+5. A hard-crash adversary injects process death after retrieval, canonical, graph,
+   evidence, manifest, and on both sides of the final pointer switch, then proves
+   visibility/recovery semantics.
+6. Project graph v3 and project memory v4 expose transaction/generation provenance and
+   reverse support; terminal/explorer surface the same committed evidence.
+7. Native parameter-flow evidence names model completeness and cannot report complete
+   after a still-changing fixed-point limit.
+8. Unsupervised rewriting remains withheld.
+
+* Cycle 17 — evidence-directed execution + transaction audit
+
+Planned next boundary:
+
+- execute detector-specific work from reverse support while retaining independent
+  clean-oracle acceptance;
+- audit/reconcile committed manifests, evidence, and immutable generations, then add
+  safe GC only for generations proven unreachable;
+- compare predicted vs actual recomputation support/cost in changes/explore;
+- replace generic native incompleteness with named unsupported-operation reasons where
+  the analyzer can prove them;
+- broaden real-C/native corpus and SDK-matrix release evidence;
+- keep rewrite authority human-gated until partial execution and transaction recovery
+  survive those adversaries.
+
+* Cycle 17 checkpoint — evidence-directed execution + transaction audit
+
+Cycle 17 establishes the first persisted-evidence execution authority:
+
+1. Canonical v9 journals raw detector contributions so a validated hot transaction can
+   replay them without invoking the corresponding detector family.
+2. Detector-contract fingerprints make replay fail closed when lexical/semantic inputs
+   to a detector change.
+3. Fully hot lexical scans skip lexical/token/semantic detector execution; source edits
+   conservatively execute again; the independent clean oracle remains the acceptance
+   authority.
+4. Graph v4 and incremental-plan v4 persist predicted support separately from actual
+   invalidations, rebuilt contributions, and replay/execution counts.
+5. =dryc audit= validates current pointer, manifests, and every referenced immutable
+   generation while treating every valid manifest as a history/reachability root.
+6. =dryc gc= previews by default and requires =--accept= to remove only generations
+   proven unreachable; malformed history makes GC refuse mutation.
+7. Hard-crash recovery, add/remove/rename differential retrieval, detector replay, and
+   audit/GC all remain executable release gates.
+8. Broader native unsupported-operation taxonomy is deliberately deferred until it can
+   be exercised against a real Clang SDK rather than changed blind on a non-native host.
+9. Unsupervised rewriting remains withheld.
+
+* Cycle 18 — edited-source support slicing + history retention
+
+Planned next boundary:
+
+- execute detector work only for a provably closed reverse-support subset after source
+  edits, with independent clean-oracle equality as the release gate;
+- define explicit transaction-history retention/compaction before GC may prune valid
+  manifests or generations reachable only from intentionally expired history;
+- add named native unsupported-operation reasons and persist them through semantic shard
+  reuse under real Clang SDK tests;
+- broaden native/real-repository/fault-injection matrices, including compatibility with
+  both dependency-scanner API generations;
+- continue withholding unsupervised rewrite authority until these boundaries survive
+  those adversaries.
+
+* Cycle 18 checkpoint — edited-source support slicing + retained history
+
+Shipped boundary:
+
+1. Dirty lexical/token execution can replay unaffected raw contributions while
+   rebuilding only a reverse-support-authorized closure; the independent clean oracle
+   remains the acceptance authority.
+2. Lexical grouping is narrowed to frontier/previously-affected keys and token retrieval
+   continues its changed-file-pair differential path.  The 3-location → 2-location
+   removal adversary is a release gate.
+3. Graph v5/incremental-plan v5 persist authorization, partial execution, and fallback
+   provenance.
+4. Manifest V2 records parent transactions; =dryc compact --retain N= establishes an
+   explicit preview-first history policy and only mutates with =--accept=.
+5. Compaction preserves the current root, prunes manifests before generation GC, and
+   refuses malformed history.
+6. Native parameter-flow facts/shards carry named incompleteness reasons; pointer
+   arithmetic has an exact SDK-matrix assertion.
+7. Edited-source native CloneDetector slicing remains deliberately full fallback until
+   proved on real Clang SDKs.
+8. Unsupervised rewriting remains withheld.
+
+* Cycle 19 checkpoint — native TU slicing + measurable incremental budgets
+
+Shipped boundary:
+
+1. Native semantic slicing is authorized at a proved translation-unit boundary: every
+   reparsed TU must be inside the graph-derived frontier and semantic raw support must
+   be complete; unaffected semantic shards/contributions replay.
+2. Native CloneDetector work counters distinguish TUs executed/replayed and current
+   function bodies actually submitted; a dependency-triggered reparse disables hot
+   semantic replay.
+3. Graph v6/incremental-plan v6 persist predicted versus actual lexical keys, token
+   pairs, semantic TUs, native bodies, and =semantic_support_sliced= provenance.
+4. =retain_transactions= / =DRYC_RETAIN_TRANSACTIONS= supplies durable retention policy
+   while =--accept= remains mandatory mutation authority and =--retain= remains a CLI
+   override.
+5. POSIX commits use a non-blocking =flock= writer barrier, stale-parent revalidation,
+   fsynced generation/manifest/current files, atomic current switch, and directory
+   fsync; contending writers fail closed.
+6. Work-budget, retention-policy, and concurrent-writer adversaries join the release
+   suite; Clang 18/22/23 native tests own the real TU-slicing proof.
+7. Windows does not yet claim fsync/flock parity; unsupervised rewriting remains
+   withheld.
+
+* Cycle 20 checkpoint — first-class Windows runtime + durable commits
+
+Shipped boundary:
+
+1. Windows commits use non-blocking =LockFileEx=, stale-parent revalidation,
+   =FlushFileBuffers=, and =MoveFileExW(REPLACE_EXISTING, WRITE_THROUGH)= instead of a
+   no-op lock/sync branch.
+2. Scan commits, =gc --accept=, and =compact --accept= share serialized writer authority.
+3. Terminal/TTY/console width, explorer input, verification subprocesses, and temporary
+   filesystem paths have explicit Windows implementations.
+4. PowerShell completion is public machine-CLI surface in =dryc.cli.v5=.
+5. Windows CTest is Bash-free; the C++ suite and Python stdlib portability smoke run
+   natively.
+6. =windows-2022= CI builds/tests MSVC and clang-cl with warnings-as-errors.
+7. The Windows adversary covers paths, cold/hot scans, hard crash recovery, scan and
+   compaction lock contention, audit, and verify.
+8. Optional Windows LibTooling and unsupervised rewriting remain outside this boundary.
+
+* Cycle 21 — scale budgets + deeper native proof
+
+- add larger-repository prediction/work thresholds;
+- narrow semantic work below a TU only if AST/support evidence proves it;
+- add Windows native-Clang SDK coverage when supportable;
+- stress concurrent history and further power-loss windows;
+- keep rewrites supervised.
+
+* Cycle 22 checkpoint — memory budget packaged and suite unified
+
+Shipped boundary:
+
+1. Cycle 21's compact lexical/token representations are reconstructed and release-gated.
+2. Deterministic peak RSS is machine-readable and CTest-enforced.
+3. Cold scans avoid retaining duplicate anchor shards after global retrieval insertion.
+4. =python test.py= is the complete local/release entry point and discovers CTest rather
+   than maintaining a parallel list.
+5. Linux compiler, sanitizer, Windows MSVC/clang-cl, and native Clang CI workflows enter
+   through the same runner.
+6. The README is maintained as a current-system manual with focused performance/testing
+   documents and historical cycle records separated from product documentation.
+7. Exact archive extraction + one-command suite is required before release hash freeze.
+
+* Cycle 23 — bounded candidate scratch and larger-scale envelopes
+
+Next high-value boundary:
+
+- bound token candidate scratch memory under adversarial repeated normalized structures;
+- add larger-repository RSS/time/work envelopes and persistent-cache byte budgets;
+- reduce hot-scan allocation churn;
+- deepen native semantic slicing only where support evidence proves it;
+- keep Windows and native SDK matrices first-class release gates.

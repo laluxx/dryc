@@ -1,0 +1,9 @@
+FROM ubuntu:24.04
+
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      build-essential cmake ninja-build clang llvm-dev libclang-dev clang-tools python3 ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+CMD ["bash"]

@@ -1,0 +1,133 @@
+#+title: dryc persistent project graph
+
+* Purpose
+
+The project graph is dryc's durable relationship memory.  It is distinct from both
+cache and acceptance evidence.
+
+#+begin_example
+source files
+    │
+    ├── dependencies ──▶ translation units
+    │
+    ├── functions ─────▶ symbols
+    │                     │
+    │                     └── calls ──▶ symbols
+    │
+    └── findings ───────▶ duplicated responsibilities
+#+end_example
+
+* Storage
+
+Recorded scans write:
+
+#+begin_example
+.dryc/graph-v1.idx
+#+end_example
+
+The file stores source identities, functions, call/dependency edges, findings,
+locations, and semantic roles.  It can be reconstructed by scanning and therefore is
+not supervisor authority, but unlike disposable acceleration cache it is also used as
+persistent project knowledge between commands.
+
+* Freshness
+
+Memory-only queries must never silently use stale topology.
+
+The graph is fresh only when:
+
+- every stored source/header still exists and has the recorded content identity;
+- no new tracked C/header file has appeared;
+- the source-tree exclusions used to build the graph are still respected.
+
+If freshness fails:
+
+#+begin_example
+dryc impact ... --memory
+  -> refuse, ask for dryc scan
+#+end_example
+
+* Queries
+
+#+begin_src sh
+dryc graph .
+dryc graph . --format json
+
+dryc impact include/parser.h . --memory
+dryc impact include/parser.h . --memory --format json
+#+end_src
+
+=impact --memory= is a blast-radius query.  It is not a proof that every possible
+whole-program dependency has been modeled.
+
+* Reverse relationships
+
+The graph exposes reverse dependency and reverse call relationships so future cycles
+can answer changed-file, changed-symbol, and changed-finding questions without
+rebuilding all relationships from fingerprints.
+
+
+* Cycle 11 — operational graph views
+
+The persisted graph now feeds three distinct interfaces:
+
+- =dryc query= for directional symbol/call/dependency/finding lookup;
+- =dryc changes= for source-delta → TU → symbol → finding frontier planning;
+- =dryc explore= for retained human navigation.
+
+These interfaces consume the graph rather than its on-disk serialization.  The
+serialization remains an internal persistence detail; agents should use JSON commands.
+
+The graph does not become acceptance authority.  It may be stale, and commands that
+require fresh memory reject stale data explicitly.
+
+* Cycle 14 — immutable graph generations
+
+New graph writes use =.dryc/graph-v2/<generation>.idx= and switch
+=.dryc/graph-v2/current= only after the checksummed generation is complete.  Old
+generations remain available.  Legacy =graph-v1.idx= is read only as a compatibility
+fallback.
+
+Machine graph output is =dryc.project-graph.v2=.  Every recorded graph commit also
+creates =dryc.project-transaction.v1= evidence under =transactions-v1= tying the graph
+generation to source, retrieval, and canonical transaction identities.
+
+* Cycle 16 — graph v3 inside one transaction
+
+New graph writes are checksummed immutable =.dryc/graph-v3/<generation>.idx= files.
+Existing generations are parsed and checksum-validated rather than trusted by filename.
+=dryc.project-graph.v3= persists detector-support records and reverse file→support
+coverage.  The graph generation is staged state; =intelligence-v1/current= is the
+cross-layer commit pointer.  Legacy graph v1/v2 remain readable migration fallbacks.
+
+* Cycle 17 — graph v4 detector execution evidence
+
+=dryc.project-graph.v4= adds one persisted detector-execution record: lexical and
+semantic detector-contract fingerprints, per-family executed/replayed state, raw
+contribution replay/execution counts, the prior predicted support count, and actual
+canonical invalidation/rebuild counts.
+
+Readers retain Cycle-16 graph-v3 compatibility.  New recorded scans write immutable
+=.dryc/graph-v4/<generation>.idx= generations selected by the unified transaction
+manifest.
+
+* Cycle 18 — graph v5 execution authority
+
+=dryc.project-graph.v5= persists =closure_authorized=, =partial_execution=, and
+=closure_fallback_reason= beside detector execution/replay counts.  The immutable graph
+generation checksum includes that record, so execution provenance is part of graph
+identity.
+
+The active store is =.dryc/graph-v5/<generation>.idx=.  Readers retain compatibility
+with graph v4/v3/v2 generations referenced by older manifests.
+
+* Cycle 19 — graph v6 work/proof evidence
+
+=dryc.project-graph.v6= extends detector execution provenance with
+=semantic_support_sliced= and predicted/actual work for lexical keys, token pairs,
+semantic TUs, plus actual native CloneDetector bodies.  This record participates in the
+immutable graph-generation checksum, so two scans with identical findings but different
+execution cost/proof do not alias as the same graph state.
+
+The active store is =.dryc/graph-v6/<generation>.idx=.  Readers retain compatibility
+with graph v5/v4/v3/v2 generations referenced by historical manifests.

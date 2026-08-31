@@ -1,0 +1,194 @@
+[
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/agent.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/agent.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/agent.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/agent.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/analyzer.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/analyzer.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/analyzer.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/analyzer.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/canonical.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/canonical.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/canonical.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/canonical.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/clang_dependency_scanner_compat.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/clang_dependency_scanner_compat.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/clang_dependency_scanner_compat.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/clang_dependency_scanner_compat.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/cli.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/cli.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/cli.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/cli.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/config.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/config.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/config.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/config.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/evidence.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/evidence.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/evidence.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/evidence.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/explorer.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/explorer.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/explorer.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/explorer.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/fingerprint.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/fingerprint.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/fingerprint.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/fingerprint.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/graph.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/graph.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/graph.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/graph.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/finding_evidence.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/finding_evidence.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/finding_evidence.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/finding_evidence.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/inspect.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/inspect.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/inspect.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/inspect.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/impact.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/impact.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/impact.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/impact.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/incremental.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/incremental.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/incremental.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/incremental.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/intelligence.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/intelligence.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/intelligence.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/intelligence.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/mission.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/mission.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/mission.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/mission.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/oracle.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/oracle.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/oracle.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/oracle.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/platform.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/platform.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/platform.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/platform.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/project.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/project.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/project.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/project.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/query.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/query.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/query.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/query.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/report.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/report.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/report.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/report.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/sarif.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/sarif.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/sarif.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/sarif.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/semantic.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/semantic.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/semantic.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/semantic.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/state.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/state.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/state.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/state.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/terminal.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/terminal.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/terminal.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/terminal.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/token_index.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/token_index.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/token_index.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/token_index.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/transaction.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/transaction.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/transaction.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/transaction.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/transaction_audit.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/transaction_audit.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/transaction_audit.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/transaction_audit.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++ -DDRYC_CLANG_DEPS_CONSTRUCTOR_API=1 -DDRYC_HAVE_CLANG=1 -DDRYC_HAVE_CLANG_DEPENDENCY_SCANNER=1 -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_core.dir/src/verify.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/verify.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/verify.cpp",
+  "output": "CMakeFiles/dryc_core.dir/src/verify.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++  -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc.dir/src/main.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/src/main.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/src/main.cpp",
+  "output": "CMakeFiles/dryc.dir/src/main.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++  -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -UNDEBUG -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_tests.dir/tests/tests.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/tests/tests.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/tests/tests.cpp",
+  "output": "CMakeFiles/dryc_tests.dir/tests/tests.cpp.o"
+},
+{
+  "directory": "/home/l/xos/projects/cpp/dryc-cycle-22/build-test",
+  "command": "/usr/bin/c++  -I/home/l/xos/projects/cpp/dryc-cycle-22/include -O3 -DNDEBUG -std=c++20 -UNDEBUG -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -o CMakeFiles/dryc_native_tests.dir/tests/native_tests.cpp.o -c /home/l/xos/projects/cpp/dryc-cycle-22/tests/native_tests.cpp",
+  "file": "/home/l/xos/projects/cpp/dryc-cycle-22/tests/native_tests.cpp",
+  "output": "CMakeFiles/dryc_native_tests.dir/tests/native_tests.cpp.o"
+}
+]

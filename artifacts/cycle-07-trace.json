@@ -1,0 +1,9 @@
+{
+  "schema": "dryc.finding-history.v1",
+  "finding_id": 1,
+  "correspondence_key": "d43f772838877530",
+  "events": [
+    {"run_id":"20260817T225153-779482Z","created_utc":"2026-08-17T22:51:53Z","state":"new","fingerprint":"b0f11c207371cb59","kind":"exact","confidence":0.995,"occurrences":8,"estimated_removable_lines":56},
+    {"run_id":"20260817T225154-384091Z","created_utc":"2026-08-17T22:51:54Z","state":"unchanged","fingerprint":"b0f11c207371cb59","kind":"exact","confidence":0.995,"occurrences":8,"estimated_removable_lines":56}
+  ]
+}

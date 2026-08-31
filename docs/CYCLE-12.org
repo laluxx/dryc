@@ -1,0 +1,384 @@
+#+title: dryc Cycle 12 — Make incrementality prove itself
+#+author: dryc project
+#+startup: overview
+
+* Goal
+
+Cycle 12 attacks the correctness boundary left deliberately open by Cycle 11.
+Cycle 11 can compute an affected/reusable frontier and reuse native translation-unit
+facts, but a complete scan still reconstructs the canonical finding graph globally.
+The next optimization must therefore begin with an oracle rather than a claim.
+
+The release rule for this cycle is:
+
+#+begin_quote
+A cached or incrementally maintained detector-input path is correct only when its
+canonical finding graph agrees with a clean recomputation on every tested transition.
+#+end_quote
+
+The cycle does *not* claim partial canonical finding-graph splicing yet.  It builds the
+contribution substrate and the differential oracle needed to make that next step safe.
+
+* New oracle command
+
+=dryc oracle [path]= runs the normal configured analysis and then independently runs a
+clean analysis with disposable caches disabled.  Both outputs are canonicalized and
+compared in semantically relevant fields.
+
+Example:
+
+#+begin_src sh
+  dryc oracle . --backend lexical
+  dryc oracle . --backend lexical --format json
+  dryc scan . --verify-incremental
+#+end_src
+
+Machine schema:
+
+#+begin_example
+  dryc.incremental-oracle-run.v1
+#+end_example
+
+The comparator requires agreement for:
+
+- canonical finding identity and physical occurrence ranges;
+- finding kind/concept;
+- estimated removable lines;
+- evidence kinds and semantic signals;
+- risk flags and semantic roles;
+- verified physical clone surface;
+- total advisory reduction potential.
+
+A count-only comparison would be insufficient: two different graphs can contain the
+same number of findings.  The unit suite therefore deliberately mutates one finding's
+semantically relevant data and requires the oracle to reject it.
+
+By default divergence fails closed.  =--oracle-warn= exists only for diagnostics and
+must not be used as an acceptance gate.  Oracle divergence has dedicated CLI exit
+status =9=.
+
+* Incremental contribution layer
+
+Cycle 12 makes detector inputs independently reusable.
+
+** Exact/normalized window contributions
+
+Exact and normalized fixed-window contributions are now content/config-addressed
+shards under:
+
+#+begin_example
+  .dryc/cache/windows-v2/
+#+end_example
+
+A shard identity includes:
+
+- source content fingerprint;
+- exact-window span;
+- minimum nonblank-line threshold;
+- exact versus normalized domain;
+- contribution-format version.
+
+The shard contains source-relative line ranges, normalized/exact keys, and previews.
+Physical file identity is attached only when a shard is instantiated into the current
+project, so byte-identical files may safely share contribution work.
+
+Window shards use an internal checksum.  Parseable but corrupted data is rejected and
+recomputed.  The previous =windows-v1= format was intentionally superseded rather than
+silently trusted.
+
+** Token contributions
+
+Cycle 06/07 already established content-addressed normalized-token shards under
+=.dryc/cache/tokens-v1/=.  These remain checksummed and disposable.
+
+** Native semantic contributions
+
+Native Clang translation-unit semantic shards remain under =semantic-v1=.  Their
+validity is guarded by source/compile-command/toolchain identity plus recorded
+compiler-observed dependencies and the Cycle 11 dependency preflight.
+
+** Important boundary
+
+These are *detector contributions*, not accepted findings.  Final candidate creation,
+evidence fusion, ranking, and canonical finding construction are still recomputed
+across the current contribution set.
+
+That distinction is deliberate.  Cycle 13 may splice canonical finding components
+only after the Cycle 12 oracle can continuously challenge that optimization.
+
+* Incremental evidence in reports
+
+Machine reports now expose contribution/cache and frontier state directly.
+
+Scan envelope advances to:
+
+#+begin_example
+  dryc.scan.v8
+#+end_example
+
+Relevant fields include:
+
+#+begin_example
+  lexical_contributions
+    window_cache_hits
+    window_cache_misses
+    window_cache_writes
+
+  incremental
+    graph_available
+    source_changes
+    frontier_findings
+    planned_reusable_findings
+    oracle_checked
+    oracle_passed
+    oracle_missing
+    oracle_extra
+    oracle_changed
+    oracle_fingerprint
+#+end_example
+
+The oracle fingerprint is a compact identity of the comparison result, not a proof of
+arbitrary C semantic equivalence.
+
+* Configuration
+
+Cycle 12 makes oracle policy reproducible through the established configuration stack.
+
+Project settings:
+
+#+begin_example
+  verify_incremental = false
+  oracle_fail_closed = true
+#+end_example
+
+Environment:
+
+#+begin_example
+  DRYC_VERIFY_INCREMENTAL
+  DRYC_ORACLE_FAIL_CLOSED
+#+end_example
+
+CLI remains highest precedence:
+
+#+begin_example
+  CLI > environment > project settings > defaults
+#+end_example
+
+Human help and =dryc.cli.v3= expose =--verify-incremental= and =--oracle-warn=.
+
+* Adversarial release oracle
+
+Cycle 12 adds =dryc_incremental_oracle_smoke= as a CLI-level CTest.
+
+The test creates a temporary C project and requires cached analysis to match clean
+recomputation through all of these transitions:
+
+1. cold analysis;
+2. identical hot analysis;
+3. modify one existing implementation;
+4. add another implementation;
+5. remove an implementation;
+6. corrupt an exact-window shard;
+7. corrupt a token shard.
+
+Every step must return:
+
+#+begin_example
+  equal   true
+  missing 0
+  extra   0
+  changed 0
+#+end_example
+
+Cache corruption is therefore tested as a correctness event, not only a parser error.
+
+* Native LLVM version matrix
+
+Native CI is expanded from one moving distribution to two deliberately separated LLVM
+generations:
+
+- Ubuntu 22.04 / LLVM 14;
+- Ubuntu 24.04 / LLVM 18.
+
+The native smoke now runs =dryc oracle --backend clang= in addition to semantic smoke.
+The configure helper discovers versioned =llvm-config= binaries down through LLVM 14.
+
+This is intended to expose API drift and semantic-substrate assumptions before users
+do.  The packaging host still lacks the LLVM development SDK, so native runtime success
+is *not* claimed locally; the matrix and the user's LLVM-equipped machine are the
+required execution surfaces.
+
+* Research direction
+
+Incremental clone-detection research repeatedly treats previous-version detector state
+as a first-class input rather than merely rerunning a single-version detector and
+post-hoc mapping the output.  Göde and Koschke's incremental detector explicitly maps
+clone classes between revisions while reusing previous analysis.  ClemanX similarly
+models evolving clone detection as an incremental clustering problem over AST-derived
+features.  Work on incremental clone detection for Erlang emphasizes interactive use
+on large codebases.  These precedents support dryc's choice to persist reusable
+contributions and identities rather than just caching formatted reports.
+
+For scalable candidate discovery, SourcererCC's indexed retrieval remains a useful
+precedent for separating cheap candidate lookup from more expensive verification.
+Cycle 12 keeps the same broad principle while adding a clean-recompute correctness
+oracle around dryc's own incremental substrate.
+
+Relevant sources are recorded in =docs/RESEARCH.org=.
+
+* Failures and corrections during the cycle
+
+** A contribution cache that merely parsed was not strong enough
+
+The first window-shard format used a magic header and structural validation but no
+content checksum.  A random corruption usually failed parsing, yet a valid-looking
+modified shard could in principle alter analysis.
+
+Cycle 12 replaced it with =windows-v2= and a checksum.  Cache state remains disposable;
+normal analysis rejects corrupt shards even when their syntax is plausible.
+
+** Machine schema needed an explicit bump
+
+Incremental/oracle fields materially expanded scan JSON.  The scan envelope therefore
+advances from =dryc.scan.v7= to =dryc.scan.v8= instead of changing the contract under an
+old schema name.
+
+** Oracle controls needed full configuration provenance
+
+The CLI flags existed before project/environment configuration understood the same
+settings.  That would have violated the project's reproducibility rule.  The controls
+are now represented in defaults, project settings, environment specs, effective JSON,
+origin reporting, and tests.
+
+** The oracle command itself could be configured off
+
+The first configuration integration revealed a subtler bug: =dryc oracle= set
+verification during parsing, but the command-implied setting was not marked as
+authoritative.  A project setting of =verify_incremental = false= could therefore
+override the meaning of the command.  The command now marks the setting explicit and a
+CLI-level regression test keeps a deliberately disabling project setting in place while
+requiring =dryc oracle= to execute anyway.
+
+** Exit status 9 was documented before it was actually returned
+
+Fail-closed divergence originally threw a generic runtime exception, which the CLI
+would map to status =1=.  =IncrementalOracleError= now has a dedicated catch path so
+actual divergence maps to the documented status =9=.
+
+** The PTY release probe could lose terminal-restoration bytes
+
+The final clang++ matrix intermittently missed the explorer's cursor-show sequence.
+Direct reproduction passed, revealing a harness race: the child could exit and be
+reaped before the parent drained the final PTY bytes.  The harness now drains buffered
+PTY output after child exit and was repeated five times before the matrix was rerun.
+Interactive-terminal evidence must itself be reliable.
+
+** A sanitizer matrix run initially used a stale pre-fix binary
+
+After the command-authority fix, the sanitizer test directory had not yet rebuilt the
+=dryc= executable.  The oracle smoke therefore reproduced the old behavior.  The
+final matrix explicitly rebuilds every compiler configuration from the final source
+before running tests.  This was release-harness hygiene, not a sanitizer finding, and
+is recorded because stale build products can invalidate evidence just as stale analyzer
+state can.
+
+* Real Monads parser corpus
+
+Cycle 12 challenges the actual =wisp.c + reader.c= corpus used throughout dryc's
+development.
+
+Clean corpus:
+
+#+begin_example
+  24,388 LOC
+  1,815 canonical findings
+  2,590 LOC verified clone surface
+  17,718 LOC advisory reduction potential
+
+  163,968 normalized tokens
+  163,914 k-grams
+   36,552 selected anchors
+#+end_example
+
+Cold oracle:
+
+#+begin_example
+  equal            true
+  findings         1,815
+  window cache     0 hit / 2 miss / 2 write
+  token cache      0 hit / 2 miss
+  elapsed          ~1.15 s
+  peak RSS         ~35 MB
+#+end_example
+
+Hot oracle:
+
+#+begin_example
+  equal            true
+  findings         1,815
+  window cache     2 hit / 0 miss / 0 write
+  token cache      2 hit / 0 miss
+  elapsed          ~1.06 s
+  peak RSS         ~35 MB
+#+end_example
+
+After persisting project memory and editing only =wisp.c=:
+
+#+begin_example
+  equal                    true
+  source changes           1
+  affected findings        1,151
+  planned reusable         664
+  window cache             1 hit / 1 miss / 1 write
+  token cache              1 hit / 1 miss
+  elapsed                  ~1.07 s
+  peak RSS                 ~35 MB
+#+end_example
+
+ASan + UBSan produced the same 1,815-finding oracle result on the changed corpus.
+
+The important result is not the small timing improvement.  It is that reuse/rebuild
+behavior changed exactly where expected while the clean-result oracle stayed equal.
+
+* Verification contract
+
+Cycle 12 release requires:
+
+- GCC Release with strict warnings-as-errors;
+- clang++ Release with the same warning contract;
+- clang++ Debug with ASan + UBSan;
+- unit suite;
+- adversarial benchmark smoke;
+- CLI/help contract;
+- PTY explorer smoke;
+- incremental oracle mutation/corruption smoke;
+- real Monads cold/hot/mutation oracle;
+- sanitizer Monads oracle;
+- JSON parsing for current machine contracts;
+- production-only build/install;
+- fresh rebuild and tests from the exact staged source tree;
+- zero Markdown, build state, or =.dryc= state in the source archive.
+
+* What Cycle 12 does not claim
+
+- It does not yet transactionally splice canonical finding components.
+- It does not claim arbitrary semantic equivalence of C programs.
+- It does not promote advisory token similarity into regression authority.
+- It does not claim local execution of the native LLVM matrix on the packaging host.
+- It does not introduce automatic source rewriting.
+
+* Next boundary
+
+Cycle 13 should use the oracle as a permanent differential reference while attempting
+*transactional canonical finding-graph splicing*:
+
+1. give each detector contribution a durable contribution identity;
+2. map canonical findings back to the contribution components that support them;
+3. invalidate only components intersecting the change frontier;
+4. reconstruct/fuse only affected connected components;
+5. install graph updates transactionally;
+6. run the clean oracle continuously in tests/CI and optionally as a runtime canary;
+7. fall back to clean reconstruction on uncertainty or mismatch;
+8. visualize old → invalidated → recomputed → retained topology in the explorer.
+
+The oracle must remain able to prove the incremental implementation wrong.

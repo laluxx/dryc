@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/dryc.dir/link.d CMakeFiles/dryc.dir/src/main.cpp.o -o dryc  libdryc_core.a /usr/lib/libclang-cpp.so.22.1 /usr/lib/libLLVM.so.22.1

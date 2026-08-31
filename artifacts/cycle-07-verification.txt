@@ -1,0 +1,53 @@
+dryc Cycle 07 verification
+===========================
+
+Date: 2026-08-18
+
+Compiler matrix:
+  GCC: g++ (Debian 14.2.0-19) 14.2.0
+  Clang: clang version 17.0.0 (https://github.com/swiftlang/llvm-project.git 10999b6d034fe318f3d56c83bddb6572593a8bb0)
+
+GCC Release: PASS (DRYC_ENABLE_CLANG=OFF, warnings-as-errors)
+  CTest: 2/2 PASS
+Clang Release: PASS (DRYC_ENABLE_CLANG=OFF, warnings-as-errors)
+  CTest: 2/2 PASS
+Clang Debug ASan+UBSan: PASS
+  CTest: 2/2 PASS
+
+Regression cases:
+  - modern state read without legacy optional: PASS
+  - corrupted token shard is rejected/rebuilt: PASS
+  - cache rebuild preserves finding graph/analysis identity: PASS
+  - cache hit path: PASS
+  - finding journal new/history path: PASS
+  - project-memory status path: PASS
+
+Monads corpus (wisp.c + reader.c):
+  scan 1: 24388 LOC; 1815 findings; 2590 verified clone-surface LOC; 17718 advisory potential LOC
+          cache hits=0 misses=2 writes=2
+          elapsed=0.55 rss_kb=30644
+  scan 2: 24388 LOC; 1815 findings; 2590 verified clone-surface LOC; 17718 advisory potential LOC
+          cache hits=2 misses=0 writes=0
+          elapsed=0.61 rss_kb=28720
+  ASan+UBSan scan: PASS
+  scan JSON: PASS
+  status JSON: PASS
+  trace JSON: PASS
+  finding-evidence v2 JSON: PASS
+
+Native Clang:
+  Packaging host: LLVM/Clang development CMake packages unavailable.
+  Therefore Cycle-07 native semantic CTest cannot be honestly executed here.
+  User native host previously configured and linked Cycle 06 with LibTooling,
+  then exposed the std::optional state bug fixed in Cycle 07.
+  Cycle 07 adds dryc_native_tests as a CTest gate whenever DRYC_CLANG_ENABLED=ON.
+
+Documentation:
+  Markdown files: 0
+  Org files: 16
+
+Final staged-source gate:
+  - clean source tree contains no build/.dryc directories: PASS
+  - fresh GCC Release configure/build from staged tree: PASS
+  - fresh CTest from staged tree: 2/2 PASS
+  - staged scan JSON parse: PASS

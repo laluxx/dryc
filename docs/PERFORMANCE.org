@@ -1,0 +1,136 @@
+#+title: dryc performance and memory contract
+
+* Purpose
+
+Performance in dryc is part of the product contract.  A faster detector is not useful if
+it changes canonical truth; a lower-memory representation is not accepted merely because
+it is compact.  Every optimization must preserve the independent finding/oracle invariants
+and should leave behind an executable budget whenever the metric is important.
+
+Cycle 22 makes the Cycle 21 memory architecture a first-class packaged release gate.
+
+* Cycle 21 deterministic memory corpus
+
+=scripts/memory-footprint-smoke.py= generates the corpus itself:
+
+#+begin_example
+96 C files
+330 generated four-line functions per file
+~126,700 lines
+~2.70 MiB source
+~824k normalized tokens
+~221k winnowed anchors
+2 deliberate repeated source regions
+#+end_example
+
+The generator is deterministic and uses no repository-private data.  It intentionally
+exercises exact windows, normalized token retrieval, canonicalization, cache installation,
+and a fully hot replay in separate processes.
+
+* Hard RSS budgets
+
+The scan machine report contains:
+
+#+begin_src json
+"memory": {
+  "peak_rss_bytes": 25794944
+}
+#+end_src
+
+The exact value varies by compiler/OS/allocator.  The release thresholds are deliberately
+above the current reference but below the old high-retention topology:
+
+| platform | cold full scan | fully hot replay |
+|----------+----------------+------------------|
+| Linux/macOS | <= 40 MiB | <= 20 MiB |
+| Windows | <= 64 MiB | <= 36 MiB |
+
+The test additionally requires non-zero OS telemetry, a corpus above the minimum size,
+real findings, stable analysis identity across cached cold/hot scans, and detector replay
+on the hot process.
+
+* Measurement backend
+
+** Linux
+
+Linux uses =/proc/self/status= =VmHWM=.  This is intentionally preferred to
+=getrusage(RUSAGE_SELF)= for the test contract: after =fork + exec= the latter can preserve
+a Python harness's previous high-water value, while =VmHWM= belongs to the current process
+memory map.
+
+** macOS
+
+macOS uses =getrusage(RUSAGE_SELF)= and its byte-valued =ru_maxrss= convention.
+
+** Windows
+
+Windows uses =GetProcessMemoryInfo(GetCurrentProcess(), ...)= and
+=PeakWorkingSetSize=.  =Psapi= is linked only on Windows.
+
+* Main Cycle 21 representation changes
+
+** Source text
+
+Before Cycle 21, every source line was an independent =std::string=.  The lexical detector
+kept those allocations alive while token indexing created a second source representation.
+
+Cycle 21 stores one contiguous source buffer plus 32-bit line-start offsets.  Line access
+returns =std::string_view=.  Whitespace/nonblank checks avoid transient trim allocations.
+The complete lexical source representation is explicitly released before token indexing.
+
+** Lexical windows
+
+Full window text used to become a key in a hash topology.  Cycle 21 computes two 64-bit
+identities while the temporary window text is already available, stores fixed-size records,
+and groups them by sorting one contiguous vector.  The primary identity preserves the
+existing finding fingerprint construction; the secondary identity is a collision guard.
+
+Previews are not retained per window.  They are reconstructed lazily only when a repeated
+group becomes a finding.
+
+Cache format: =DRYC_WINDOWS_V3= under =windows-v3=.
+
+** Token coordinates and anchors
+
+Token line numbers are compact 32-bit coordinates with explicit overflow failure.  Grams
+retain only =fingerprint + token_begin=; end position and source lines are derived from the
+token stream.  A global anchor is fixed at 8 bytes.
+
+Cycle 20 also retained an anchor shard vector for every file after copying those anchors
+into the global retrieval groups.  Cycle 21 removes that duplicate lifetime.  Dirty
+fingerprint counts are accumulated as each shard is already being traversed.
+
+Anchor cache format: =DRYCAN02= under =anchors-v2=.
+
+* Reference result
+
+On the Cycle 22 packaging Linux host, carrying the Cycle 21 memory architecture into its first fully packaged release, Release + warnings-as-errors, the deterministic gate
+measures approximately:
+
+#+begin_example
+cold no-cache peak RSS   ~23.1 MiB
+fully hot replay         ~9.6 MiB
+#+end_example
+
+A pre-refactor Cycle 20 scale reference was roughly 74 MiB peak RSS.  Treat the hard test
+limits, not one machine's percentage, as the durable contract.
+
+* What the memory test does not claim
+
+- It does not prove every repository stays below 40 MiB; memory scales with repository and
+  candidate topology.
+- It is not an allocator microbenchmark.
+- It does not run under ASan/UBSan; sanitizer redzones/quarantine intentionally change the
+  memory model.
+- It does not replace time/work budgets.  A low-memory algorithm can still do too much
+  work.
+
+* Future budgets
+
+High-value next budgets include:
+
+1. peak candidate scratch memory under adversarial repeated-token groups;
+2. retained persistent-cache bytes per MiB of source;
+3. hot-scan allocation count/bytes;
+4. larger-repository RSS envelopes;
+5. native Clang semantic-shard resident memory under partial TU invalidation.

@@ -1,0 +1,16 @@
+
+dryc  /  gate
+
+◆ HOLD  patch contract
+
+  ├─ ● build/tests  V2 tests
+  ├─ ● source  +11 LOC
+  ╰─ ● clone surface  +12 LOC
+
+The patch does not earn acceptance yet.
+  ╰─ source grew by 11 LOC
+  ╰─ clone surface grew by 12 LOC
+evidence  20260817T135232-672475Z
+
+gate_fail_exit=6
+json_gate_fail_exit=6

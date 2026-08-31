@@ -1,0 +1,98 @@
+Cycle 11 verification
+=====================
+
+Version
+  dryc 0.11.0
+
+GCC Release
+  compiler: c++ (Debian 14.2.0-19) 14.2.0
+  flags: -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror
+  DRYC_ENABLE_CLANG=OFF
+  CTest: 4 / 4 PASS
+    dryc_tests
+    dryc_benchmark_smoke
+    dryc_cli_smoke
+    dryc_explorer_smoke
+
+Clang Release
+  compiler: clang version 17.0.0
+  flags: -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror
+  DRYC_ENABLE_CLANG=OFF
+  CTest: 4 / 4 PASS
+
+Clang Debug sanitizers
+  AddressSanitizer + UndefinedBehaviorSanitizer
+  warnings-as-errors
+  CTest: 4 / 4 PASS
+  full Monads parser scan: PASS, same 1,815 finding graph
+
+CLI contract
+  dryc.cli.v2 parses as JSON
+  23 command specs
+  44 public option specs
+  29 documented environment entries
+  focused command manifests: PASS
+  command-scope rejection: PASS
+  every public long flag present in --help-all: PASS
+  doctor --ascii glyph policy: PASS
+  generated bash completion syntax: PASS
+  query completion excludes --token-gram and includes --limit: PASS
+  shell scripts: bash -n PASS
+  Python helper scripts: py_compile PASS
+
+Interactive explorer + help
+  pseudo-TTY help truecolor path: PASS
+  plain non-TTY help contains no ANSI: PASS
+  pseudo-TTY inline explorer: PASS
+  pseudo-TTY alternate-screen explorer: PASS
+  live search path exercised: PASS
+  cursor hide/show symmetry: PASS
+  alternate-buffer enter/leave symmetry: PASS
+
+Incremental contract
+  dryc.incremental-plan.v2 JSON: PASS
+  lexical header edit conservatively widens TU frontier: PASS
+  forward/reverse dependency query semantics: PASS
+  persisted graph stale-state refusal: PASS
+
+Machine-facing JSON
+  dryc.scan.v7: PASS
+  dryc.cli.v2: PASS
+  dryc.configuration.v2: PASS
+  dryc.graph-query.v1: PASS
+  dryc.incremental-plan.v2: PASS
+
+Build/install contract
+  BUILD_TESTING=OFF production build: PASS
+  test-only Python dependency is not required for production build
+  cmake --install into clean prefix: PASS
+  installed bin/dryc --version: dryc 0.11.0
+
+Native-Clang gate
+  packaging host: LLVM/Clang development CMake packages unavailable
+  -DDRYC_REQUIRE_CLANG=ON: FAILS EXPLICITLY as designed
+  native dependency preflight is NOT claimed as runtime-verified on this host
+
+Monads parser stress
+  24,388 LOC
+  1,815 canonical findings
+  2,590 verified clone-surface LOC
+  17,718 advisory removable LOC
+  cold lexical: 0.66 s / 31,012 KB RSS
+  hot lexical: 0.63 s / 29,136 KB RSS
+  ASan + UBSan finding parity: PASS
+
+Source hygiene before staging
+  Markdown files: 0
+  generated .dryc directories in source: 0
+
+Exact staged-tree release proof
+  staged source: /mnt/data/dryc-cycle-11
+  fresh Release configure/build: PASS
+  fresh CTest: 4 / 4 PASS
+  fresh BUILD_TESTING=OFF production build: PASS
+  fresh cmake --install: PASS
+  installed bin/dryc --version: dryc 0.11.0
+  generated .dryc directories in staged source after all checks: 0
+  Markdown files in staged source: 0
+  build directories in staged source: 0

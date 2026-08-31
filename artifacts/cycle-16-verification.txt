@@ -1,0 +1,51 @@
+dryc Cycle 16 verification
+==========================
+
+Release: 0.16.0
+Packaging host compiler: GNU C/C++ 14.2.0
+Release configuration: -DCMAKE_BUILD_TYPE=Release -DDRYC_ENABLE_CLANG=OFF -DDRYC_WARNINGS_AS_ERRORS=ON
+
+Strict portable release gates: PASS (8/8, run in bounded groups)
+  1. dryc_tests
+  2. dryc_benchmark_smoke
+  3. dryc_cli_smoke
+  4. dryc_explorer_smoke
+  5. dryc_incremental_oracle_smoke
+  6. dryc_differential_retrieval_smoke
+  7. dryc_transaction_recovery_smoke
+  8. dryc_clang_deps_compat_smoke
+
+Cycle-16 adversarial evidence
+-----------------------------
+- Differential retrieval challenges edit/add/remove/rename and suppression/corruption transitions against the independent clean oracle.
+- Token candidate durable identity is path-based; unrelated candidates do not depend on scan-local numeric file indexes.
+- Hot retrieval generations are parse/checksum validated, repaired when needed, and revalidated before a transaction can reference them.
+- Canonical and graph generations are likewise integrity-gated before the top-level transaction pointer advances.
+- Hard process exit (86) is injected after retrieval, canonical, graph, evidence, and manifest generation, before the current-pointer switch, and after the switch.
+- Pre-switch crashes leave the old committed transaction visible; post-switch crash exposes the new one; normal reruns recover without manual cleanup.
+- The no-cache explorer smoke passes with optional retrieval/canonical generation names empty, while required transaction/graph identities remain validated.
+- Synthetic compatibility compilation passes for both Clang dependency-scanner service API generations (constructor API and options API).
+- Parameter-flow evidence now exposes model_completeness; a still-changing fixed-point limit cannot be labeled complete.
+
+Machine contracts
+-----------------
+dryc                         0.16.0
+dryc.scan                    v11
+dryc.project-graph           v3
+dryc.incremental-plan        v3
+dryc.project-memory          v4
+dryc.project-transaction     v2
+dryc-analysis-schema         v13
+token-index identity         v9
+
+Native SDK limitation
+---------------------
+This packaging host does not have the LLVM/Clang development SDK, so no local native LibTooling/dependency-scanner runtime build is claimed. The portable compatibility smoke compiles both scanner API shapes; actual native SDK/runtime verification remains the native CI / real-SDK gate.
+
+Deliberate non-claims
+---------------------
+- Reverse support is planning evidence in Cycle 16; it is not yet universal partial-detector execution authority.
+- Process-crash visibility is tested; a full fsync/power-loss durability protocol is not claimed.
+- Unreachable immutable generations are retained; automatic GC is deferred.
+- Native model completeness is bounded evidence, not whole-program proof.
+- Unsupervised rewriting remains disabled/unapproved.

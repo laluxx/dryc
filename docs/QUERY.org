@@ -1,0 +1,38 @@
+#+title: dryc Project Graph Queries
+
+* Goal
+
+=dryc query= gives humans and agents a small stable language for asking project memory
+questions without rescanning source or scraping visual terminal output.
+
+* Syntax
+
+#+begin_example
+  dryc query <selector:term> [path] [--limit N] [--format json]
+#+end_example
+
+Selectors:
+
+- =file:X= — files/findings matching X;
+- =symbol:X= — functions matching name/symbol identity;
+- =finding:N= — one finding ID;
+- =calls:X= — outgoing calls from matching callers;
+- =called-by:X= — incoming calls to matching callees;
+- =depends-on:X= — dependencies used by matching translation units;
+- =depended-by:X= — translation units using matching dependencies.
+
+The two dependency selectors are deliberately opposite directions.
+
+* Machine output
+
+Schema: =dryc.graph-query.v1=.
+
+The result is bounded by =--limit= and carries =truncated=true= when rows are omitted.
+The command refuses stale project graphs rather than answering from known-old memory.
+
+* Why a small query language
+
+This is not intended to become SQL embedded in a terminal tool.  Stable semantic
+selectors provide enough structure for an LLM to navigate symbols/calls/dependencies
+without coupling it to the graph persistence file format.  New selectors should be
+added only when they correspond to a durable project concept.

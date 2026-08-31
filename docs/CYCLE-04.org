@@ -1,0 +1,95 @@
+#+title: Cycle 04 — Production semantic substrate and the gate
+
+* Intent
+
+Cycle 04 makes =dryc= capable of supervising a compression patch rather than merely describing a codebase.  The cycle also strengthens the Clang semantic model while refusing to overclaim native execution that this build environment cannot perform.
+
+* Correct clone accounting
+
+Two metrics now have deliberately different meanings.
+
+- =duplicate_surface_lines=: unique physical source lines covered by ranked findings after interval union per canonical file path.  This is stable enough to drive regression policy.
+- =candidate_removable_lines=: sum of candidate-local savings estimates.  This is useful for ranking and motivation but may overlap and therefore must not drive the guard.
+
+Lexical and native semantic locations are canonicalized for metric identity so relative/absolute spellings of one file do not inflate the physical surface.
+
+* Semantic substrate
+
+The native Clang branch now models:
+
+- canonical types;
+- normalized typed AST structure;
+- CFG block/edge shape;
+- cyclomatic estimate;
+- direct and indirect call patterns;
+- assignment/global-reference effect summaries;
+- macro exposure;
+- volatile access.
+
+=PPCallbacks::MacroExpands= records user macro expansion activity.
+
+=clang::CloneDetector= is integrated as a Type-II statement-clone signal.  Its pipeline follows Clang's own CloneChecker precedent: Type-II hash partitioning, minimum group/complexity filtering, detailed Type-II verification, largest-clone filtering, then matching variable-use patterns.
+
+Type-II is treated as a strong syntactic signal.  It is not described as semantic equivalence or refactor safety.
+
+* Verification contract
+
+=dryc init= creates =.dryc/config= when it can infer a CMake or Make contract.
+
+Example:
+
+#+begin_example
+build = cmake --build build
+test = ctest --test-dir build --output-on-failure
+#+end_example
+
+=dryc verify= executes the declared commands from the project root, captures bounded output tails, records exit status/duration, and persists evidence under =.dryc/evidence/=.
+
+* Gate
+
+=dryc gate= performs a fresh scan, evaluates the compression guard, executes project verification, persists evidence, records the run, and returns success only when the complete policy holds.
+
+=dryc gate --strict= requires:
+
+- an accepted baseline or reference;
+- zero source-LOC growth;
+- zero unique clone-surface growth;
+- configured verification;
+- successful project commands.
+
+Gate failure returns exit code =6=.
+
+The end-to-end fixture demonstrates a deliberately important case: a third duplicated function is added, the project still builds and tests, but strict gate holds the patch because source grows by 11 LOC and clone surface grows by 12 LOC.
+
+* Evidence persistence
+
+Raw verification evidence and the combined gate decision are persisted separately.  The gate artifact contains both the compression decision and the verification run, allowing later tooling to answer /why was this accepted?/.
+
+This is still evidence, not a formal proof certificate.  Toolchain/tree identities and stronger immutability come next.
+
+* Terminal direction
+
+Cycle 04 keeps the visual renderer inline/terminal-native.  The design now distinguishes:
+
+- observation;
+- candidate pressure;
+- estimated savings;
+- verification;
+- acceptance/hold state.
+
+A full-screen dependency is deliberately not introduced yet.  Source inspection will eventually need richer interaction, but preserving native scrollback, selection, copy, shell history, and scriptability is a product requirement.
+
+* Verification performed
+
+- GCC 14 with warnings-as-errors.
+- clang++ 17 with warnings-as-errors.
+- AddressSanitizer + UndefinedBehaviorSanitizer.
+- CTest.
+- JSON parse validation.
+- real =init → baseline → verify → gate= fixture.
+- deliberate gate regression fixture.
+- Monads =reader.c= + =wisp.c= smoke scan.
+
+* Known limitation
+
+The package environment has a Clang executable but no LLVM/Clang development CMake packages.  Therefore =DRYC_HAVE_CLANG= cannot be linked or executed here.  Native API work is source-reviewed against current upstream documentation, but runtime validation belongs to Cycle 05 and must occur before the native backend is called production-ready.

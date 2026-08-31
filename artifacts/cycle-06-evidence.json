@@ -1,0 +1,20 @@
+{
+  "schema": "dryc.finding-evidence.v1",
+  "source_tree_fingerprint": "531fd66f0b77b02e",
+  "analysis_fingerprint": "d3a6be687d09ba65",
+  "baseline_run_id": "",
+  "baseline_state": "unbaselined",
+  "finding": {"id":1,"kind":"token-indexed","concept":"indexed normalized token region","fingerprint":"d892a5e99a950b2d","correspondence_key":"b8684a82a98fb652","confidence":0.87,"estimated_removable_lines":8,"signals":["normalized-c-tokens","rolling-kgram","winnowing","inverted-index","diagonal-extension","maximal-extension"],"risk_flags":[]},
+  "inspection": {
+  "schema": "dryc.inspection.v1",
+  "finding_id": 1,
+  "fingerprint": "d892a5e99a950b2d",
+  "correspondence_key": "b8684a82a98fb652",
+  "fragments": [
+    {"path":"/mnt/data/dryc-cycle-06-work/dryc-cycle-06/benchmarks/fixtures/type2-positive/a.c","line_begin":1,"line_end":8,"lines":[{"number":1,"inside_finding":true,"text":"int alpha(int x) {"},{"number":2,"inside_finding":true,"text":"    int y = x + 1;"},{"number":3,"inside_finding":true,"text":"    y *= 2;"},{"number":4,"inside_finding":true,"text":"    if (y > 20) {"},{"number":5,"inside_finding":true,"text":"        y -= 3;"},{"number":6,"inside_finding":true,"text":"    }"},{"number":7,"inside_finding":true,"text":"    return y;"},{"number":8,"inside_finding":true,"text":"}"}]},
+    {"path":"/mnt/data/dryc-cycle-06-work/dryc-cycle-06/benchmarks/fixtures/type2-positive/b.c","line_begin":1,"line_end":8,"lines":[{"number":1,"inside_finding":true,"text":"int beta(int value) {"},{"number":2,"inside_finding":true,"text":"    int result = value + 1;"},{"number":3,"inside_finding":true,"text":"    result *= 2;"},{"number":4,"inside_finding":true,"text":"    if (result > 20) {"},{"number":5,"inside_finding":true,"text":"        result -= 3;"},{"number":6,"inside_finding":true,"text":"    }"},{"number":7,"inside_finding":true,"text":"    return result;"},{"number":8,"inside_finding":true,"text":"}"}]}
+  ]
+},
+  "macro_provenance": [],
+  "claims": ["candidate identity is deterministic for this analysis version","macro provenance is descriptive evidence, not equivalence proof","tests/build evidence are separate from clone evidence"]
+}

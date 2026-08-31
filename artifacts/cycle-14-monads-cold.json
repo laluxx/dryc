@@ -1,0 +1,16 @@
+{
+  "schema":"dryc.incremental-oracle-run.v3",
+  "root":"/tmp/dryc14-release-monads",
+  "checked":true,
+  "equal":true,
+  "comparison_fingerprint":"f7defa233a26ce20",
+  "missing":0,
+  "extra":0,
+  "changed":0,
+  "finding_count":1812,
+  "verified_clone_surface":1495,
+  "contributions":{"window_cache_hits":0,"window_cache_misses":2,"window_cache_writes":2,"token_cache_hits":0,"token_cache_misses":2,"anchor_cache_hits":0,"anchor_cache_misses":2,"semantic_tus_reused":0,"semantic_tus_reparsed":0},
+  "retrieval_transaction":{"files_reused":0,"files_rebuilt":2,"files_removed":0,"pairs_reconsidered":3,"candidates_reused":0,"candidates_rebuilt":6018,"candidates_total":6018,"snapshot_loaded":false,"snapshot_written":true,"transaction_fingerprint":"94bbe1e3e03a1f7b"},
+  "canonical_maintenance":{"contributions":2133,"components":34,"components_reused":0,"components_rebuilt":34,"contributions_reused":0,"contributions_rebuilt":2133,"findings_reused":0,"findings_rebuilt":1812,"support_invalidations":0,"snapshot_loaded":false,"snapshot_written":true,"transaction_fingerprint":"dcfbe4376b99b126"},
+  "frontier":{"graph_available":false,"source_changes":0,"affected_findings":0,"planned_reusable_findings":0}
+}

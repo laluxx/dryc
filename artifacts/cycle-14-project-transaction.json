@@ -1,0 +1,12 @@
+{
+  "schema":"dryc.project-transaction.v1",
+  "transaction_id":"cac319b5c55be7a9",
+  "previous_source_tree":"",
+  "current_source_tree":"a6292877a5effb75",
+  "analysis_fingerprint":"ccf964f72abf5895",
+  "graph_generation":"99202d9f406c05fc.idx",
+  "source":{"retained":0,"modified":0,"added":2,"removed":0},
+  "retrieval":{"transaction_fingerprint":"e177909ab288a37f","files_reused":2,"files_rebuilt":0,"files_removed":0,"pairs_reconsidered":0,"candidates_reused":6018,"candidates_rebuilt":0},
+  "canonical":{"transaction_fingerprint":"932af7a796a8bbcb","findings_reused":1812,"findings_rebuilt":0,"support_invalidations":0},
+  "graph":{"functions":0,"call_edges":0,"dependency_edges":0,"findings":1812}
+}

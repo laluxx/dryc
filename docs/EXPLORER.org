@@ -1,0 +1,81 @@
+#+title: dryc Interactive Explorer
+
+* Terminal contract
+
+=dryc explore= is a retained interactive view over persisted project memory.
+
+Default:
+
+#+begin_example
+  dryc explore . --ui inline
+#+end_example
+
+Inline mode stays on the terminal's primary buffer.  Alternate-screen ownership is an
+explicit opt-in:
+
+#+begin_example
+  dryc explore . --ui alternate
+#+end_example
+
+This is intentional.  A fullscreen TUI can provide stronger redraw guarantees, but it
+also changes scrollback/copy behavior and interacts differently with terminal
+multiplexers.  dryc keeps the composable terminal path as the default.
+
+* Navigation
+
+- =j= / Down: next finding;
+- =k= / Up: previous finding;
+- =g=: first;
+- =G=: last;
+- =/=: live concept/path/ID search;
+- Backspace: edit search;
+- Enter: keep filter and leave search input;
+- Esc: clear filter;
+- =?=: toggle help;
+- =q=: quit.
+
+The selected finding includes occurrence locations, source excerpt, and semantic role
+caller/callee context when those facts are present in the persisted graph.
+
+* Rendering controls
+
+- =--ui inline|alternate=;
+- =--color auto|always|never=;
+- =--unicode auto|always|never= / =--ascii=;
+- =--limit N=.
+
+A renderer control is only accepted when the explorer actually honors it.
+
+* Release test
+
+=scripts/explorer-smoke.py= launches dryc through a pseudo-terminal and exercises both
+inline and alternate modes.  It verifies:
+
+- TTY-only path really starts;
+- retained frame appears;
+- cursor hide/show symmetry;
+- inline mode does not enter the alternate buffer;
+- alternate mode emits both enter and leave sequences;
+- clean exit after keyboard input.
+
+* Cycle 14 — retrieval visibility
+
+The scan renderer now surfaces retrieval retention separately from lower-level token
+cache state.  This distinction matters: a hot retrieval generation can bypass token
+shard reads entirely, and a partial edit can retain cross-file candidates even while
+one file's token/anchor state is rebuilt.
+
+A future explorer transaction view should consume the same machine evidence rather
+than inventing a UI-only notion of the dirty frontier.
+
+* Cycle 16 — transaction visibility
+
+The explorer renders the committed transaction/generation and retained-vs-rebuilt
+canonical work from the same persisted evidence used by JSON.  =graph= and =changes=
+also expose reverse detector-support coverage; there is no UI-only dirty-state model.
+
+* Cycle 20 — Windows interactive input
+
+Windows explorer input uses =_getch= and native extended arrow-key codes; POSIX retains
+termios/select escape parsing.  Virtual-terminal output is enabled before ANSI viewport
+control is used.

@@ -1,0 +1,196 @@
+#+title: dryc Cycle 06
+#+subtitle: Preserve both source truth and compiler truth
+
+* Intent
+
+Cycle 06 moves =dryc= from durable finding identity toward durable *source/compiler correspondence*.  A C refactoring tool must understand both the text a human can safely edit and the token stream the compiler actually analyzed after preprocessing.  It must also expose findings in formats useful to CI and LLM agents without confusing candidate retrieval with proof.
+
+* Shipped
+
+** Macro provenance model
+
+The semantic index now has =TokenProvenanceFact= records containing:
+
+- spelled-token count and fingerprint;
+- expanded-token count and fingerprint;
+- macro-expansion count;
+- expansion-map fingerprint;
+- source path.
+
+The native Clang action owns a =clang::syntax::TokenCollector= from before preprocessing and consumes it after the translation unit finishes.  =syntax::TokenBuffer= is used as the planned source of truth for spelled tokens, expanded tokens, and macro-expansion mappings.
+
+This native path is source-integrated but still cannot be linked on the Cycle-06 host because LLVM/Clang development CMake packages are absent.  The reproducible native CI/container path remains the execution authority for it.
+
+** Symbol-aware correspondence
+
+Semantic findings carry semantic roles derived from Clang declaration identity/USR ingredients.  Finding correspondence prefers those semantic roles when present rather than relying only on physical paths and line spans.
+
+Agent brief schema is now =dryc.agent-brief.v3= and includes correspondence key, evidence kinds, signals, risk flags, and complete occurrence ranges.
+
+** Indexed near-miss retrieval
+
+The old normalized fixed-line-window detector is no longer the near-miss architecture.  Cycle 06 adds a normalized C token index with:
+
+- normalized C tokenization;
+- rolling 64-bit k-gram hashes;
+- winnowing;
+- inverted lookup;
+- high-frequency anchor suppression;
+- token-diagonal extension;
+- maximal normalized-token extension;
+- a bounded advisory candidate budget.
+
+The defaults in this cycle are encoded into analysis identity so changing them invalidates comparison intentionally.
+
+A major semantic distinction was introduced after stress testing:
+
+- *token-indexed findings are retrieval evidence*;
+- *verified clone surface is regression truth*.
+
+Token-indexed regions contribute to candidate/potential savings and can be inspected or handed to an agent, but they do not punish a patch merely because a cheap near-miss heuristic fired.  Exact, legacy normalized, AST-structural, or Clang Type-II evidence can promote physical surface into the regression metric.  A fused finding inherits stronger evidence when available.
+
+This prevents =dryc= from becoming a noisy line-count policeman.
+
+** Scalable evidence fusion
+
+Evidence fusion no longer linearly compares every candidate with every previously accepted finding.  A physical source-bucket index first retrieves nearby candidates; =same_finding_surface= remains the correctness check.
+
+This change was required when the indexed retrieval tier produced thousands of candidate regions on the Monads parser corpus.
+
+** State parser hardening
+
+The stress corpus uncovered a stack overflow in libstdc++ =std::regex= while re-reading a run containing thousands of candidate fingerprints.  State parsing now uses a small deterministic linear parser for the JSON subset =dryc= writes itself.
+
+This matters beyond performance: persistent state must remain readable precisely when the finding graph becomes large.
+
+** SARIF 2.1.0
+
+New command:
+
+#+begin_src sh
+dryc sarif .
+#+end_src
+
+The exporter provides:
+
+- rule =DRYC001=;
+- primary and related source locations;
+- stable finding fingerprint;
+- partial/correspondence fingerprint;
+- SARIF baseline state where a compatible accepted baseline exists;
+- evidence/risk metadata in result properties.
+
+SARIF is an interchange surface, not =dryc='s richer internal evidence model.
+
+** Finding evidence bundles
+
+New command:
+
+#+begin_src sh
+dryc evidence 1 .
+#+end_src
+
+Schema =dryc.finding-evidence.v1= contains:
+
+- source-tree and analysis identities;
+- accepted baseline/run relationship;
+- finding identity and correspondence key;
+- evidence kinds/signals/risk flags;
+- occurrence source fragments through the inspector;
+- relevant token/macro provenance when the native backend supplied it;
+- explicit claim boundaries explaining that descriptive evidence is not semantic-equivalence proof.
+
+** Benchmark smoke gate
+
+A small adversarial development corpus now lives under =benchmarks/fixtures/=:
+
+- Type-II-style positive;
+- near-miss positive;
+- macro examples;
+- deliberately similar-looking negative.
+
+This is intentionally called a smoke corpus, not an accuracy benchmark.  CTest requires the intended positives to surface and the adversarial negative to remain clean.
+
+* Failures discovered during the cycle
+
+Cycle 06 intentionally records its failed intermediate designs:
+
+1. Constructing a string fingerprint for every overlapping k-gram made the nominally indexed detector unnecessarily expensive.
+   - Replaced by rolling 64-bit polynomial k-gram hashes.
+2. High-frequency normalized anchors created huge occurrence groups.
+   - Added frequency suppression and diagonal candidate structure.
+3. Thousands of advisory findings exposed O(N^2) evidence fusion.
+   - Added physical bucket indexing before exact surface comparison.
+4. Thousands of persisted fingerprints overflowed recursive =std::regex= state parsing.
+   - Replaced regex parsing with a linear parser.
+5. Treating every token-index candidate as regression truth produced an implausibly large clone surface and would make the guard noisy.
+   - Split advisory candidate retrieval from verified regression surface.
+6. An old unit test required one N-way finding to own all three occurrences.
+   - Replaced that representation-specific assertion with the real invariant: complete physical coverage survives and regression pressure changes correctly.
+
+These are not omitted from the project story because they explain why the current architecture exists.
+
+* Verification
+
+Cycle 06 release verification includes:
+
+- GCC 14 Release, warnings-as-errors;
+- clang++ 17 Release, warnings-as-errors;
+- Clang Debug with AddressSanitizer + UndefinedBehaviorSanitizer;
+- unit tests;
+- benchmark smoke test;
+- sanitizer stress scan on the Monads parser corpus;
+- shell syntax validation;
+- JSON parse validation for scan, SARIF, finding evidence, and agent brief;
+- second-run state reload/correspondence test on the Monads corpus;
+- zero Markdown documentation files.
+
+Native LibTooling runtime execution remains unavailable locally because the development SDK/CMake package files are absent.  That limitation remains explicit.
+
+* Monads stress corpus
+
+Final lexical Cycle-06 run over the supplied =wisp.c= + =reader.c= corpus:
+
+- 24,388 source LOC;
+- 163,968 normalized tokens;
+- 163,914 k-grams;
+- 36,552 winnowed anchors;
+- 1,815 canonical findings after advisory retrieval/fusion;
+- 2,590 verified clone-surface LOC;
+- 17,718 LOC of ranked candidate-removal potential (advisory and therefore intentionally not a regression metric);
+- approximately 1.1 seconds and 30 MB RSS on the Cycle-06 host.
+
+A second identical run reloaded the persisted state successfully and reported all 1,815 findings as unchanged with zero deltas.
+
+* Research decisions
+
+- Preserve both spelled and expanded token reality around macros.
+- Use SARIF baseline/fingerprint vocabulary for ecosystem interchange, but keep richer internal evidence.
+- Use winnowing/inverted retrieval as a cheap narrowing stage rather than a semantic oracle.
+- Keep candidate retrieval bounded and separate from verified regression evidence.
+- Never evaluate semantic/duplicated-knowledge claims against ground truth that only supports syntactic/near-miss clones.
+- Stress-test on real compiler-scale source, not only curated fixtures.
+
+* Deliberately unfinished
+
+- Native =TokenBuffer= integration still needs runtime execution in LLVM development CI/container environments.
+- The token index is currently rebuilt per scan; no persistent incremental index yet.
+- Candidate retrieval has a fixed advisory budget rather than a persistent ranked database.
+- Finding fusion uses a transient source-bucket index, not a durable interval/finding store.
+- No dataflow/alias/escape facts yet.
+- SARIF import is not implemented.
+- No automatic source rewriting.
+- Terminal UX still does not meet the final visual/interactive ambition.
+
+* Next cycle
+
+Cycle 07 should focus on a *persistent finding engine*:
+
+- incremental file/token/semantic index keyed by source and compile-command identities;
+- persistent finding database with stable evidence history;
+- indexed overlap/correspondence queries rather than rebuilding all relationships;
+- symbol/call graph edges;
+- first bounded alias/escape/read-write facts;
+- stronger finding-level evidence persistence;
+- interactive inspector architecture with a real event/state model while preserving inline/scrollback mode;
+- native Clang matrix execution as a release requirement.

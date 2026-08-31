@@ -1,0 +1,15 @@
+
+dryc  /  guard
+
+◆ REGRESSION DETECTED
+against accepted baseline  20260817T083155-358043Z
+
+source       +9 LOC
+duplication  +16 duplicate LOC
+candidates   −0 absent  ·  +1 new
+
+  ├─ candidate duplication grew by 16 LOC
+
+The patch moved the codebase in the wrong direction.
+Do not rationalize it silently: remove the regression or explain why growth is required.
+

@@ -1,0 +1,106 @@
+
+dryc  /  semantic source compression for C
+
+Make C codebases smaller without making them mean less.
+Observe duplication, preserve evidence, supervise refactors, and stop regressions.
+
+workflow  scan ──▶ inspect ──▶ mission ──▶ gate
+
+usage:  dryc <command> [path] [options]
+        dryc help <command>
+
+◆ CORE WORKFLOW
+  scan                map clone pressure and ranked reduction opportunities
+  inspect <id>        compare the actual source behind one finding
+  brief <id>          produce a bounded mission brief for an LLM
+  evidence <id>       emit the finding evidence bundle
+  mission ...         supervise one authorized refactor end-to-end
+  gate                require build/tests + regression policy
+
+◆ PROJECT MEMORY
+  status              show cache/history/baseline/mission memory
+  trace <id>          show one finding across runs
+  deps                show the compiler-observed TU/header dependency graph
+  impact <file>       show the semantic blast radius of changing a file
+  baseline            accept a supervisor-owned reference state
+  guard               check source/clone pressure against accepted history
+
+◆ INTERCHANGE & SETUP
+  sarif               export SARIF 2.1.0
+  init                discover a project verification contract
+  verify              run configured build/test evidence
+  doctor              show terminal + native-Clang capabilities
+
+◆ ANALYSIS
+  -h, --help                      Show focused help for the selected command
+  --help-all                      Show the exhaustive reference
+  -V, --version                   Print version and build identity
+  --backend <mode>                Analysis backend: auto | clang | lexical  [auto]
+  -p, --compdb <file|dir>         Explicit compile_commands.json or its directory  [auto-detect]
+  --cache / --no-cache            Use or bypass disposable analysis caches  [cache]
+  --exclude <name>                Ignore a directory name; repeatable
+  --record / --no-record          Persist or suppress scan run/finding history  [record on scan]
+
+◆ POLICY & AUTHORITY
+  --strict                        Compression contract: reject source LOC growth
+  --accept                        Explicit supervisor ceremony for baseline/mission acceptance
+
+◆ OUTPUT & TERMINAL
+  --format <mode>                 Output: terminal | json | sarif where supported  [terminal]
+  -q, --quiet                     Suppress non-essential human scan output
+  --color <mode>                  Color: auto | always | never  [auto]
+  --animation <mode>              Live animation: auto | always | never (TTY required)  [auto]
+  --hyperlinks <mode>             OSC-8 links: auto | always | never  [auto]
+  --width <columns>               Override terminal layout width  [terminal width]
+  --plain                         Disable color, animation, and OSC-8 hyperlinks
+
+◆ COMPATIBILITY ALIASES
+  --json                          Alias for --format json
+  --no-color                      Alias for --color never
+  --no-animate                    Alias for --animation never
+  --no-hyperlinks                 Alias for --hyperlinks never
+
+◆ DEPENDENCY VIEW
+  --include-system                Include system-header edges in `deps`
+  --max-deps <n>                  Edges shown per translation unit in `deps`  [30]
+
+◆ SCAN TUNING
+  --max-findings <n>              Presentation budget; never changes regression truth  [50]
+  --window-lines <n>              Exact-window span  [8]
+  --min-nonblank-lines <n>        Minimum nonblank lines in exact windows  [5]
+  --token-index / --no-token-index
+                                  Enable or disable advisory near-miss retrieval  [token-index]
+  --exact-only                    Lexical exact-window analysis only; disables token index
+  --all-findings                  Show every ranked finding; regression truth is unchanged
+  --token-gram <n>                Normalized token k-gram width  [28]
+  --token-winnow <n>              Winnowing window over k-grams  [8]
+  --token-min-lines <n>           Minimum candidate source span  [4]
+  --token-min-tokens <n>          Minimum maximal normalized-token match  [32]
+  --token-max-frequency <n>       Suppress overly common token anchors  [48]
+  --token-max-candidates <n>      Advisory token-candidate budget  [2048]
+
+◆ ENVIRONMENT
+  NO_COLOR                        Disable color when --color=auto
+  DRYC_ALLOW_BASELINE_WRITE=1     Authorize non-interactive baseline acceptance
+  DRYC_ALLOW_MISSION_ACCEPT=1     Authorize non-interactive mission acceptance
+
+◆ EXIT STATUS
+  0                               Command succeeded / contract holds
+  1                               Runtime or analysis error
+  2                               Usage error
+  3                               Guard rejected regression
+  4                               Verification contract is not configured
+  5                               Build/test verification failed
+  6                               Combined gate held the patch
+  8                               Mission gate held the patch
+
+◆ EXAMPLES
+  $ dryc scan .
+  $ dryc inspect 1 .
+  $ dryc mission start 1 . --format json
+  $ dryc mission gate . --format json
+  $ dryc gate . --strict
+  $ dryc scan . --backend clang --compdb build --max-findings 20
+
+Use `dryc <command> --help` for focused help; `dryc --help-all` for every knob.
+

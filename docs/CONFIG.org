@@ -1,0 +1,127 @@
+#+title: dryc project configuration
+
+* Separation of concerns
+
+=dryc= uses two project files with deliberately different authority:
+
+- =.dryc/settings= controls analysis/presentation defaults.
+- =.dryc/config= controls build/test verification commands.
+
+An analysis knob must not accidentally become permission to weaken verification.
+Missions protect both files.
+
+* Precedence
+
+#+begin_example
+CLI > environment > project settings > built-in defaults
+#+end_example
+
+Use:
+
+#+begin_src sh
+dryc config show .
+dryc config show . --format json
+#+end_src
+
+to inspect the resolved value *and its source*.
+
+* Project settings format
+
+The file is intentionally small and line-oriented:
+
+#+begin_example
+backend = auto
+cache = true
+record = true
+token_index = true
+window_lines = 8
+min_nonblank_lines = 5
+max_findings = 50
+token_gram = 28
+token_winnow = 8
+token_min_lines = 4
+token_min_tokens = 32
+token_max_frequency = 48
+token_max_candidates = 2048
+color = auto
+animation = auto
+hyperlinks = auto
+include_system = false
+max_deps = 30
+# compdb = build/compile_commands.json
+# retain_transactions = 10
+# exclude = vendor
+#+end_example
+
+=exclude= may appear repeatedly; =exclude+= is also accepted as an additive spelling.
+
+* Environment
+
+Supported environment defaults include:
+
+- =DRYC_CONFIG=;
+- =DRYC_BACKEND=;
+- =DRYC_CACHE=;
+- =DRYC_RECORD=;
+- =DRYC_TOKEN_INDEX=;
+- =DRYC_WINDOW_LINES=;
+- =DRYC_MIN_NONBLANK_LINES=;
+- =DRYC_MAX_FINDINGS=;
+- =DRYC_TOKEN_GRAM=;
+- =DRYC_TOKEN_WINNOW=;
+- =DRYC_TOKEN_MIN_LINES=;
+- =DRYC_TOKEN_MIN_TOKENS=;
+- =DRYC_TOKEN_MAX_FREQUENCY=;
+- =DRYC_TOKEN_MAX_CANDIDATES=;
+- =DRYC_COMPDB=;
+- =DRYC_COLOR=, =DRYC_ANIMATION=, =DRYC_HYPERLINKS=;
+- =DRYC_WIDTH=;
+- =DRYC_INCLUDE_SYSTEM=;
+- =DRYC_MAX_DEPS=;
+- =DRYC_EXCLUDE= (comma-separated).
+
+* Reproducibility
+
+Machine reports carry effective analysis settings and configuration provenance.
+Configuration provenance explains how a run was produced; it does not itself become
+a semantic clone signal.
+
+* Cycle 12 — incremental-oracle policy
+
+The analyzer's self-check is reproducible through the same settings/provenance stack:
+
+#+begin_example
+verify_incremental = false
+oracle_fail_closed = true
+#+end_example
+
+Environment equivalents:
+
+#+begin_example
+DRYC_VERIFY_INCREMENTAL
+DRYC_ORACLE_FAIL_CLOSED
+#+end_example
+
+CLI controls remain highest precedence:
+
+- =--verify-incremental= enables the clean recomputation oracle;
+- =--oracle-warn= changes divergence from fail-closed to diagnostic-only.
+
+=dryc config show --format json= reports the effective values and their source.  An
+agent must not change oracle policy during an active mission to manufacture acceptance.
+
+* Cycle 19 — retained-history policy
+
+Project settings may define:
+
+#+begin_example
+retain_transactions = 10
+#+end_example
+
+The environment equivalent is =DRYC_RETAIN_TRANSACTIONS=.  The value supplies the
+retention count for =dryc compact= when =--retain= is omitted; CLI =--retain= wins under
+the normal precedence rules.  It does not grant mutation authority: compaction remains
+preview-only until =--accept= is explicit.
+
+Machine configuration output is =dryc.configuration.v3= and reports the effective
+=retain_transactions= value plus its origin.

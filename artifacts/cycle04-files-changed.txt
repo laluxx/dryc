@@ -1,0 +1,22 @@
+Files /mnt/data/dryc-cycle-03-src/CMakeLists.txt and /mnt/data/dryc-cycle-04/CMakeLists.txt differ
+Files /mnt/data/dryc-cycle-03-src/README.org and /mnt/data/dryc-cycle-04/README.org differ
+Files /mnt/data/dryc-cycle-03-src/docs/AGENTS.org and /mnt/data/dryc-cycle-04/docs/AGENTS.org differ
+Only in /mnt/data/dryc-cycle-04/docs: CYCLE-04.org
+Files /mnt/data/dryc-cycle-03-src/docs/EVIDENCE.org and /mnt/data/dryc-cycle-04/docs/EVIDENCE.org differ
+Files /mnt/data/dryc-cycle-03-src/docs/RESEARCH.org and /mnt/data/dryc-cycle-04/docs/RESEARCH.org differ
+Files /mnt/data/dryc-cycle-03-src/docs/ROADMAP.org and /mnt/data/dryc-cycle-04/docs/ROADMAP.org differ
+Files /mnt/data/dryc-cycle-03-src/docs/STATE.org and /mnt/data/dryc-cycle-04/docs/STATE.org differ
+Files /mnt/data/dryc-cycle-03-src/docs/TERMINAL.org and /mnt/data/dryc-cycle-04/docs/TERMINAL.org differ
+Files /mnt/data/dryc-cycle-03-src/include/dryc/model.hpp and /mnt/data/dryc-cycle-04/include/dryc/model.hpp differ
+Files /mnt/data/dryc-cycle-03-src/include/dryc/state.hpp and /mnt/data/dryc-cycle-04/include/dryc/state.hpp differ
+Files /mnt/data/dryc-cycle-03-src/include/dryc/terminal.hpp and /mnt/data/dryc-cycle-04/include/dryc/terminal.hpp differ
+Only in /mnt/data/dryc-cycle-04/include/dryc: verify.hpp
+Files /mnt/data/dryc-cycle-03-src/src/agent.cpp and /mnt/data/dryc-cycle-04/src/agent.cpp differ
+Files /mnt/data/dryc-cycle-03-src/src/analyzer.cpp and /mnt/data/dryc-cycle-04/src/analyzer.cpp differ
+Files /mnt/data/dryc-cycle-03-src/src/main.cpp and /mnt/data/dryc-cycle-04/src/main.cpp differ
+Files /mnt/data/dryc-cycle-03-src/src/report.cpp and /mnt/data/dryc-cycle-04/src/report.cpp differ
+Files /mnt/data/dryc-cycle-03-src/src/semantic.cpp and /mnt/data/dryc-cycle-04/src/semantic.cpp differ
+Files /mnt/data/dryc-cycle-03-src/src/state.cpp and /mnt/data/dryc-cycle-04/src/state.cpp differ
+Files /mnt/data/dryc-cycle-03-src/src/terminal.cpp and /mnt/data/dryc-cycle-04/src/terminal.cpp differ
+Only in /mnt/data/dryc-cycle-04/src: verify.cpp
+Files /mnt/data/dryc-cycle-03-src/tests/tests.cpp and /mnt/data/dryc-cycle-04/tests/tests.cpp differ

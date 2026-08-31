@@ -1,0 +1,72 @@
+#+title: dryc on Windows
+
+* Supported Cycle 20 path
+
+Windows is a first-class core runtime target in Cycle 20.  The release CI builds and
+runs the core engine on =windows-2022= with both MSVC and clang-cl.  The guaranteed
+portable configuration keeps optional Clang LibTooling disabled unless an LLVM SDK is
+explicitly supplied.
+
+* Visual Studio / MSVC
+
+#+begin_src powershell
+cmake -S . -B build -A x64 `
+  -DDRYC_ENABLE_CLANG=OFF `
+  -DDRYC_WARNINGS_AS_ERRORS=ON
+cmake --build build --config Release --parallel
+ctest --test-dir build -C Release --output-on-failure
+.\build\Release\dryc.exe doctor --ascii
+.\build\Release\dryc.exe scan . --backend lexical
+#+end_src
+
+* clang-cl
+
+#+begin_src powershell
+cmake -S . -B build -G Ninja `
+  -DCMAKE_C_COMPILER=clang-cl `
+  -DCMAKE_CXX_COMPILER=clang-cl `
+  -DDRYC_ENABLE_CLANG=OFF `
+  -DDRYC_WARNINGS_AS_ERRORS=ON `
+  -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+.\build\dryc.exe doctor --ascii
+.\build\dryc.exe scan . --backend lexical
+#+end_src
+
+* Windows CTest contract
+
+Windows does not require Bash, =termios=, =flock=, or Unix =popen=.  CTest always
+includes the C++ unit suite and =dryc_windows_portability_smoke=; POSIX-only Bash/PTY
+harnesses are registered only on non-Windows hosts.
+
+The portability smoke uses a project path containing spaces plus a non-ASCII source
+filename, runs cold/hot scans, kills a writer before visibility, proves LockFileEx
+contention for both scan and compaction, audits state, runs verification subprocesses,
+and checks PowerShell completion.
+
+* Transaction durability
+
+=dryc doctor --ascii= should contain:
+
+#+begin_example
+Windows LockFileEx + FlushFileBuffers + MoveFileExW(REPLACE_EXISTING,WRITE_THROUGH) commit barrier
+#+end_example
+
+The stable =writer.lock= file is an OS lock target; its mere existence does not mean the
+store is locked and it should not be manually deleted as a recovery ritual.
+
+* PowerShell completion
+
+#+begin_src powershell
+Invoke-Expression ((& .\build\Release\dryc.exe completion powershell) -join "`n")
+#+end_src
+
+For a Ninja/clang-cl build use =.\build\dryc.exe= instead.  The equivalent command may be
+placed in =$PROFILE= for future sessions.
+
+* Optional native Clang backend
+
+=DRYC_REQUIRE_CLANG=ON= may be used when an LLVM/Clang development SDK is installed.  If
+the SDK cannot be found, configuration must fail closed.  The Cycle 20 Windows release
+matrix deliberately proves the guaranteed core engine with LibTooling disabled.

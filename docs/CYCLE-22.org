@@ -1,0 +1,83 @@
+#+title: Cycle 22 — Memory release hardening and one-command verification
+
+* Release
+
+Release version: =0.22.0=.
+
+Cycle 22 closes the unfinished release ceremony from Cycle 21.  The memory architecture,
+RSS telemetry, hard budget, and rewritten system documentation are no longer an
+unpackaged work tree: they are release-gated and archive-verified.
+
+* Memory result
+
+The deterministic memory corpus contains 96 C files, roughly 126.7k lines, and ~2.70 MiB
+of source.  On the packaging Linux host, Release + warnings-as-errors measures
+approximately:
+
+#+begin_example
+cold no-cache peak RSS   ~23.1 MiB
+fully hot replay         ~9.6 MiB
+#+end_example
+
+The hard portable budget remains intentionally looser than one machine's reference:
+40/20 MiB cold/hot on Linux/macOS and 64/36 MiB on Windows.
+
+* Structural memory invariants
+
+- lexical source is one contiguous byte buffer plus 32-bit line starts;
+- lexical window identity is a fixed 16-byte two-hash key;
+- source buffers are destroyed before token indexing;
+- token coordinates are 32-bit with explicit overflow rejection;
+- grams are fixed 16-byte records;
+- global anchors are fixed 8-byte records;
+- cold scans do not retain duplicate per-file anchor shards after global insertion;
+- window cache is =DRYC_WINDOWS_V3= / =windows-v3=;
+- anchor cache is =DRYCAN02= / =anchors-v2=.
+
+Compile-time size assertions protect the compact representations in addition to the
+process-level RSS gate.
+
+* Unified suite
+
+=python test.py= is the only supported complete-suite entry point.  It configures strict
+CMake, builds, discovers the actual CTest manifest, runs every registered platform test,
+and prints colored per-test status/timing.  It owns no duplicate test list.
+
+The RSS test is CTest-owned for production builds and deliberately omitted for sanitizer
+builds, where allocator redzones/quarantine invalidate production working-set budgets.
+
+Cycle 22 CI uses the same runner for GCC, Clang, ASan/UBSan, Windows MSVC, Windows
+clang-cl, and the maintained native Clang SDK matrix.
+
+* Documentation quality
+
+The root README is a current-system manual rather than an append-only cycle diary.  It
+explains architecture, evidence levels, incremental proof/replay, transaction durability,
+Windows behavior, memory architecture, testing, CLI workflows, state layout, machine
+contracts, limitations, performance methodology, and the focused documentation map.
+Historical cycle documents remain records, not the primary user manual.
+
+* Machine contracts
+
+#+begin_example
+release                       0.22.0
+scan                          dryc.scan.v15
+machine CLI                   dryc.cli.v5
+configuration                 dryc.configuration.v3
+project graph                 dryc.project-graph.v6
+incremental plan              dryc.incremental-plan.v6
+project transaction evidence  dryc.project-transaction.v5
+transaction audit             dryc.transaction-audit.v2
+transaction GC                dryc.transaction-gc.v2
+transaction compaction        dryc.transaction-compaction.v2
+analysis identity             dryc-analysis-schema-v17
+semantic shard                DRYC_SEMANTIC_SHARD_V4
+manifest wire format          DRYC_INTELLIGENCE_TRANSACTION_V2
+lexical window cache          DRYC_WINDOWS_V3
+anchor cache                  DRYCAN02
+#+end_example
+
+* Release rule
+
+The working tree is not release evidence.  The exact source tarball must be extracted
+into a clean directory and pass =python test.py= there before its SHA-256 is frozen.

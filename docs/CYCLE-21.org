@@ -1,0 +1,112 @@
+#+title: Cycle 21 — Memory is a release budget
+
+* Release
+
+Release version: =0.21.0=.
+
+Cycle 21 is a heavy memory-architecture and documentation cycle.  The objective is not to
+win one benchmark with allocator tricks; it is to remove structural memory multipliers,
+make peak RSS machine-readable, and turn memory regression into part of the normal test
+suite.
+
+* Source representation
+
+The lexical front-end moved from =vector<string>= lines to one contiguous source buffer
+plus compact 32-bit line-start offsets.  Line-oriented analysis uses =string_view= and the
+source buffers are destroyed before token indexing starts.
+
+* Window representation
+
+Lexical windows no longer retain full source text as grouping keys or carry a preview
+string for every occurrence.  Each window stores two 64-bit identities and compact file /
+line coordinates in one sorted flat vector.  Preview text is generated lazily only for
+emitted findings.
+
+Cache format advances to =DRYC_WINDOWS_V3= / =windows-v3=.
+
+* Token / anchor representation
+
+Token line coordinates are 32-bit with explicit overflow rejection.  Grams retain only a
+64-bit fingerprint and 32-bit token begin.  Global anchors are fixed 16-byte records.
+The previous duplicate lifetime where all per-file anchor shards remained resident after
+copying anchors into global retrieval groups was removed.
+
+Anchor cache advances to =DRYCAN02= / =anchors-v2=.
+
+* Memory telemetry
+
+=dryc.scan.v15= adds:
+
+#+begin_src json
+"memory": {"peak_rss_bytes": 0}
+#+end_src
+
+Linux uses process-local =VmHWM=, Windows uses =PeakWorkingSetSize=, macOS uses its native
+resource high-water value.
+
+* Hard memory test
+
+=scripts/memory-footprint-smoke.py= creates ~2.70 MiB / ~126.7k lines / 96 files and tests
+both cold execution and hot replay in separate processes.
+
+Default limits:
+
+#+begin_example
+Linux/macOS  cold <= 40 MiB   hot <= 20 MiB
+Windows      cold <= 64 MiB   hot <= 36 MiB
+#+end_example
+
+Packaging-host reference during the cycle: approximately 24.6 MiB cold and 9.5 MiB hot.
+A Cycle 20 scale reference before the refactor was roughly 74 MiB.
+
+* One complete test entry point
+
+Root =test.py= is now the supported one-command gate.  It configures strict CMake, builds,
+discovers tests from CTest JSON, then renders every registered test with colored status and
+individual duration.  It does not own a duplicate static test list.
+
+The memory gate is registered in CTest, so it is impossible for the normal one-command
+release gate to pass while silently omitting the RSS budget.
+
+* Documentation reset
+
+The root README was rewritten around the *current system* instead of continuing to append
+cycle chronology.  It now explains architecture, detection, native Clang compatibility,
+incremental proof/replay, crash transactions, Windows semantics, memory architecture,
+testing, state layout, machine contracts, development, limitations, and the focused
+document map.  Historical cycle records remain available but are no longer the main user
+manual.
+
+New focused documents:
+
+- =docs/PERFORMANCE.org=
+- =docs/TESTING.org=
+
+* Machine/state contracts
+
+#+begin_example
+release                       0.21.0
+scan                          dryc.scan.v15
+machine CLI                   dryc.cli.v5
+configuration                 dryc.configuration.v3
+project graph                 dryc.project-graph.v6
+incremental plan              dryc.incremental-plan.v6
+project transaction evidence  dryc.project-transaction.v5
+transaction audit             dryc.transaction-audit.v2
+transaction GC                dryc.transaction-gc.v2
+transaction compaction        dryc.transaction-compaction.v2
+analysis identity             dryc-analysis-schema-v17
+semantic shard                DRYC_SEMANTIC_SHARD_V4
+manifest wire format          DRYC_INTELLIGENCE_TRANSACTION_V2
+lexical window cache          DRYC_WINDOWS_V3
+anchor cache                  DRYCAN02
+#+end_example
+
+The analysis identity advances so a first Cycle 21 scan does not ambiguously reuse a
+Cycle 20 analysis contract while detector cache representations have changed.
+
+* Deliberate non-goals
+
+Cycle 21 does not claim arbitrary sub-TU semantic slicing.  It also does not claim the
+current memory corpus bounds every adversarial token topology.  Candidate-scratch bounding
+under extreme repeated normalized structures remains a useful future budget.

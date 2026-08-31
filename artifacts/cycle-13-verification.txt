@@ -1,0 +1,71 @@
+dryc Cycle 13 release verification
+==================================
+Date: 2026-08-18
+Version: 0.13.0
+
+Final strict source matrix
+--------------------------
+GCC 14.2 Release
+  warnings: -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror
+  ctest: 5 / 5 PASS
+
+clang++ 17 Release
+  warnings: -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror
+  ctest: 5 / 5 PASS
+
+clang++ 17 Debug
+  AddressSanitizer + UndefinedBehaviorSanitizer
+  same strict warning policy
+  ctest: 5 / 5 PASS
+
+Tests
+-----
+1. dryc_tests
+2. dryc_benchmark_smoke
+3. dryc_cli_smoke
+4. dryc_explorer_smoke
+5. dryc_incremental_oracle_smoke
+
+Cycle-13-specific gates
+-----------------------
+- transactional supported-finding maintenance
+- independent deterministic global full-fusion oracle
+- line-drift-tolerant raw support identity
+- retained-finding rematerialization at current source locations
+- deterministic lexical/token candidate ordering before caps
+- canonical transaction cache corruption recovery
+- window/token cache corruption recovery
+- mutate/add/remove oracle transitions
+- advisory token retrieval cannot contaminate verified clone-surface pressure
+- exact-positive benchmark remains verified when token candidate cap is reduced
+
+Native Clang status on packaging host
+-------------------------------------
+LLVM/Clang development CMake SDK unavailable on this host.
+DRYC_REQUIRE_CLANG=ON therefore remains an explicit configuration failure here.
+Native runtime success is not claimed by this verification record.
+
+Exact staged-source reproduction
+--------------------------------
+Staged source root: /mnt/data/dryc-cycle-13
+GCC 14.2 Release strict build: PASS
+CTest from staged source: 5 / 5 PASS
+Machine help JSON: dryc.cli.v3 PASS
+Shell script syntax: PASS
+Python helper syntax: PASS
+BUILD_TESTING=OFF production build: PASS
+cmake --install to clean prefix: PASS
+installed binary: dryc 0.13.0
+
+Staged-tree hygiene before packaging
+------------------------------------
+Markdown files: 0
+.dryc directories: 0
+build directories: 0
+Python bytecode: 0
+Org documents: 28
+
+Native SDK gate
+---------------
+DRYC_REQUIRE_CLANG=ON configuration exit: 1 (expected on packaging host)
+Reason: LLVM/Clang development packages unavailable.

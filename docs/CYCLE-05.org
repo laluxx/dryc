@@ -1,0 +1,157 @@
+#+title: dryc Cycle 05 — durable semantic identity
+
+* Intent
+
+Cycle 05 makes identity durable enough that regression policy is no longer coupled to UI limits, starts the duplicated-knowledge tier, hardens baseline authority, and turns =inspect= into a source comparison surface.
+
+The central rule discovered during this cycle is:
+
+#+begin_quote
+Presentation budgets may hide detail from a human; they must never hide evidence from the guard.
+#+end_quote
+
+* Shipped
+
+** One identity subsystem
+
+Fingerprint code that had independently grown in =analyzer.cpp= and =semantic.cpp= was deleted and replaced by =fingerprint.hpp/.cpp=.  The current FNV-1a identity is deterministic and deliberately documented as non-cryptographic.
+
+** Full finding graph versus presentation slice
+
+=ScanReport.findings= now contains the complete canonical finding graph used for:
+
+- physical clone-surface accounting;
+- run/baseline identity;
+- finding correspondence;
+- candidate counts;
+- regression decisions.
+
+=ScanReport.clusters= is only the bounded ranked presentation slice.
+
+=max_clusters= no longer participates in analysis identity and cannot weaken a guard.  A scan with =max_clusters = 0= produces the same clone surface and analysis fingerprint as one that displays findings.
+
+** Evidence fusion preserves occurrence topology
+
+Evidence fusion no longer discards occurrences that are visible only to a weaker signal.  The motivating failure was an exact A↔C signal fused with a normalized A↔B↔C signal: keeping only A/C made physical clone surface appear unchanged after adding C.  Fusion now merges overlapping occurrences and retains genuinely additional instances.
+
+** Durable run identity
+
+Run schema v3 carries:
+
+- source-tree fingerprint;
+- analysis fingerprint;
+- semantic compilation-database fingerprint;
+- toolchain identity;
+- full finding fingerprints;
+- conservative correspondence keys.
+
+Analysis identity includes the backend, semantic compilation commands, Clang toolchain identity, and analysis parameters that can affect results.  UI ranking limits are excluded.
+
+The native compilation-database identity hashes sorted semantic compile commands rather than raw =compile_commands.json= bytes.  Reformatting or reordering JSON therefore does not redefine the analysis; changing compiler arguments does.
+
+** Conservative updated correspondence
+
+Exact finding fingerprints are matched first.  Remaining findings may be called =updated= only when a secondary correspondence key is unique on both sides.  Ambiguity is represented as =new + absent= rather than guessed.
+
+** Baseline acceptance ledger
+
+Accepted baselines now participate in an append-only local hash chain under =.dryc/baseline-ledger.log=.  A baseline/ledger mismatch fails the guard.
+
+This is provenance friction, not a security boundary.  The hash is not cryptographic and an adversarial process with filesystem authority can rewrite local state.
+
+The CLI additionally requires:
+
+- explicit =dryc baseline --accept=;
+- an interactive terminal, or explicit supervisor authority through =DRYC_ALLOW_BASELINE_WRITE=1=.
+
+Agent briefs explicitly prohibit baseline mutation.
+
+** Source inspector
+
+=dryc inspect <id>= now loads source rather than printing only locations.  On wide terminals the first two occurrences are rendered side-by-side; on narrow terminals they stack.  Finding lines are visually distinct from context, source locations remain hyperlink-capable, evidence signals are shown, and additional occurrences are summarized without flooding the terminal.
+
+Inspection IDs address the complete finding graph, including findings beyond the default presentation budget.
+
+** Native Clang reproducibility path
+
+Added:
+
+- =scripts/configure-native-clang.sh=;
+- =scripts/native-smoke.sh=;
+- =dev/Containerfile.clang=;
+- =.github/workflows/native-clang.yml=.
+
+The configuration script discovers LLVM CMake roots through =llvm-config= and requires native Clang with =DRYC_REQUIRE_CLANG=ON=.  The smoke project creates a real C compilation database and asserts that the resulting scan reports =clang-ast=, translation units, function facts, toolchain identity, and analysis identity.
+
+The current execution environment still lacks LLVM/Clang development headers/CMake packages, so native LibTooling cannot honestly be runtime-tested locally.  CI/container definitions are now part of the repository specifically to eliminate that environmental blind spot once the project is run in a development image or pushed to CI.
+
+** Native semantic identity work
+
+The Clang branch now includes:
+
+- USR-derived stable declaration identity;
+- typed AST fingerprint;
+- CFG shape;
+- call pattern;
+- coarse effect/write/global pattern;
+- macro/volatile/indirect-call risk signals;
+- Clang Type-II statement clones;
+- semantic compilation-command identity;
+- Clang toolchain identity.
+
+USR headers support the current UnifiedSymbolResolution path with a compatibility fallback for older Clang installations.
+
+** First duplicated-knowledge tier
+
+A conservative =knowledge-candidate= signal groups functions only when canonical type, CFG shape, call pattern, and coarse effect pattern agree while AST fingerprints differ.  This is explicitly a /lead about duplicated responsibility/, not semantic equivalence.
+
+Macro boundaries, indirect calls, and volatile access lower confidence and are retained as risk flags.
+
+** Test contract repaired
+
+Cycle 05 found that C/C++ Release configurations define =NDEBUG=, which could compile away the suite's =assert= checks.  The test target now explicitly undefines =NDEBUG= in every build configuration.  A verification tool must not have a release build whose tests silently stop asserting.
+
+* Bugs found by the cycle
+
+1. =max_clusters= affected regression evidence because lexical discovery truncated before metrics.
+2. Evidence fusion could lose a third occurrence when a stronger signal covered only a subset.
+3. =max_clusters= incorrectly participated in analysis identity even though it is a UI budget.
+4. Compilation-database identity was based on raw JSON bytes instead of compile semantics.
+5. Release tests could lose =assert= checks through =NDEBUG=.
+6. clang++ caught an implicit unsigned-to-iterator-difference conversion that GCC accepted.
+
+Each was fixed rather than documented away.
+
+* Monads smoke result
+
+On the supplied =wisp.c= and =reader.c= corpus:
+
+- 24,388 LOC;
+- 244 canonical findings;
+- 50 shown by the default presentation budget;
+- approximately 4,288 unique clone-surface LOC;
+- approximately 3,016 candidate-removable LOC;
+- approximately 1.70 s wall time;
+- approximately 26 MB maximum resident set on the Cycle-05 build host.
+
+The clone-surface number is intentionally not comparable to Cycle 04's ~1.4k value: Cycle 04 computed the union over only the ranked top-50 presentation set.  Cycle 05 computes it over the full canonical graph.
+
+* Research decisions
+
+- Use Clang USRs as one durable declaration-identity ingredient rather than file/line identity.
+- Treat =syntax::TokenBuffer='s spelled/expanded token mapping as the future macro-provenance substrate.
+- Use semantic compile commands, not JSON serialization, as compilation-database identity.
+- Continue using =CloneDetector= Type-II hashing followed by detailed verification because Clang explicitly documents hash collisions as possible.
+- Keep LibTooling as the native engine because standalone AST tools require actual translation-unit compile commands and full semantic AST access.
+
+Primary references are recorded in =docs/RESEARCH.org=.
+
+* Deliberately unfinished
+
+- The native Clang branch is reproducibly configured but cannot be executed in the current host due missing development packages.
+- Macro provenance is still coarse; =TokenBuffer= spelled/expanded mapping is not integrated yet.
+- Knowledge candidates do not yet include dataflow/alias/escape facts.
+- The lexical fallback still uses fixed windows, though discovery is indexed by canonical window key rather than pairwise comparison.
+- Persistent state is JSON files rather than an indexed finding database.
+- No SARIF exporter yet.
+- No automatic source rewriting yet.

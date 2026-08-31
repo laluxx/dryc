@@ -1,0 +1,57 @@
+
+dryc  /  semantic source compression
+dryc-cycle-03-smoke  ·  observing the codebase, not changing it
+
+● source       C source files
+● load         source loaded
+● syntax       lexical model ready
+● identity     fingerprints ready
+● clusters     candidate graph ready
+● rank         ranked
+● scan complete  /  lexical
+
+source mass
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  24.4k LOC
+  █████···································································  1.7k candidate  ·  6%
+  2 files  ·  50 opportunities  ·  14 exact  ·  36 lexical  ·  0 AST
+
+source topology
+  wisp.c              13.4k  ·····▄▂①②·①①▂▆▆①①█▄·②█▂·▂█①·█▄▄·▄▄▂▂①·▄··▄▄▄▂▆▂··▂█▄····▂·①···
+  reader.c            10.9k  ········▄▄·······▄▄▄·▄▄·▄▂▄▂··▄···▄▂▂▄····▂▂···············█▂·
+  density  ▂ low  ▄ medium  █ high     anchors  ① ② ③
+
+ranked reduction graph
+
+01  LEXICAL  lexically normalized structure
+    wisp.c:1549–1556  ├────────
+    wisp.c:1584–1591  ├────────
+    wisp.c:1756–1763  ╰──────── −96 LOC   86%
+    + 10 more occurrences
+
+02  LEXICAL  lexically normalized structure
+    wisp.c:1563–1570  ├────────
+    wisp.c:1608–1615  ├────────
+    wisp.c:1767–1774  ╰──────── −96 LOC   86%
+    + 10 more occurrences
+
+03  LEXICAL  lexically normalized structure
+    wisp.c:1604–1611  ├────────
+    wisp.c:1763–1770  ├────────
+    wisp.c:2317–2324  ╰──────── −80 LOC   86%
+    + 8 more occurrences
+
+04  LEXICAL  lexically normalized structure
+    wisp.c:1759–1766  ├────────
+    wisp.c:2313–2320  ├────────
+    wisp.c:2372–2379  ╰──────── −72 LOC   86%
+    + 7 more occurrences
+
+05  LEXICAL  lexically normalized structure
+    wisp.c:2943–2950  ├────────
+    wisp.c:3125–3132  ├────────
+    wisp.c:3276–3283  ╰──────── −72 LOC   86%
+    + 7 more occurrences
+
+… 45 more candidates
+inspect a target  dryc inspect 1 /mnt/data/dryc-cycle-03-smoke
+
